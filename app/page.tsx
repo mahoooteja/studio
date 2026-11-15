@@ -88,17 +88,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
             </Reveal>
             <SplitHeading
               as="h1"
-              lines={[
-                "Druk 3D od ludzi,",
-                <>
-                  którzy <em>mają</em> drukarki.
-                </>,
-              ]}
+              lines={["Od pliku", "do gotowej części."]}
             />
             <Reveal delay={3}>
               <p className="hero-lead">
-                Wgraj model albo opisz pomysł. Dopasujemy drukarzy, którzy pasują najlepiej. Przyślą oferty z ceną i
-                terminem, a Ty wybierasz.
+                Prototypy, części zamienne i krótkie serie z druku 3D. Wgraj model, a sprawdzeni drukarze przyślą oferty
+                z ceną i terminem.
               </p>
             </Reveal>
             <Reveal delay={4} className="hero-cta">

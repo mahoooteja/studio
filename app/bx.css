@@ -849,9 +849,19 @@ h4 {
   }
 }
 
-/* pierwszy ekran: etykieta z kwadratowymi rogami jak reszta */
+/* zaokrąglone przyciski i etykieta nad nagłówkiem */
+.btn,
 .eyebrow {
-  border-radius: var(--radius);
+  border-radius: 999px;
+}
+.btn {
+  padding: 0 22px;
+}
+.btn-sm {
+  padding: 0 14px;
+}
+.btn-lg {
+  padding: 0 28px;
 }
 
 @media (max-width: 520px) {
@@ -986,7 +996,7 @@ html.lenis body {
   position: absolute;
   left: 12%;
   right: 12%;
-  bottom: 6%;
+  bottom: 2.5%;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(47, 209, 106, 0.75) 30%, rgba(47, 209, 106, 0.75) 70%, transparent);
   box-shadow: 0 0 18px 2px rgba(47, 209, 106, 0.28);
@@ -998,7 +1008,7 @@ html.lenis body {
     opacity: 0.45;
   }
   to {
-    transform: translateY(-9vh);
+    transform: translateY(-3vh);
     opacity: 0.9;
   }
 }
