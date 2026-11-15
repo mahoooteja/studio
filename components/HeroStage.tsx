@@ -15,7 +15,9 @@ export default function HeroStage({ children }: { children: React.ReactNode }) {
     const update = () => {
       raf = 0;
       const h = el.offsetHeight || window.innerHeight;
-      const p = Math.min(1, Math.max(0, window.scrollY / (h * 0.85)));
+      const t = Math.min(1, Math.max(0, window.scrollY / (h * 0.9)));
+      // łagodny start i koniec: rogi zaczynają się zaokrąglać dopiero w ruchu
+      const p = t * t * (3 - 2 * t);
       el.style.setProperty("--p", p.toFixed(4));
     };
     const onScroll = () => {

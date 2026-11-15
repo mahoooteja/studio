@@ -1,106 +1,96 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const STEPS: [string, string, string][] = [
-  ["01", "Zamówienia", "Plik, pomysł albo projekt prosto z kalkulatora."],
-  ["02", "Drukarze", "Ludzie z maszynami w Twojej okolicy przysyłają oferty."],
-  ["03", "Wspólny druk", "Duża seria? Kilku drukarzy drukuje równolegle."],
-  ["04", "Kalkulator", "Czas, warstwy i materiał, zanim zapytasz."],
+const STEPS: [string, string, string, string][] = [
+  ["01", "Wgraj i policz", "Plik, pomysł albo model z kalkulatora. Od razu widzisz czas druku i ilość materiału.", "s01"],
+  ["02", "Wybierz ofertę", "Dopasowani drukarze przysyłają cenę i termin. Porównujesz i wybierasz najlepszą.", "s02"],
+  ["03", "Odbierz paczkę", "Duża seria? Kilku drukarzy drukuje naraz. Każdy etap akceptujesz Ty, potem oceniasz wydruk.", "s03"],
 ];
-const STEP_MS = 3400;
+const STEP_MS = 4200;
 
-/* ── ilustracje kroków: czysta kreska, zieleń tylko w tym, co się dzieje ── */
-function ArtUpload() {
+/* ── podglądy ekranów Warstwy: ciemna karta, zielony akcent, prawdziwe dane z procesu ── */
+function ArtCalc() {
   return (
-    <svg viewBox="0 0 240 160" aria-hidden>
-      {/* dokument z zagiętym rogiem */}
-      <g className="st-doc">
-        <path d="M78 22h58l20 20v86H78z" className="st-l" />
-        <path d="M136 22v20h20" className="st-l" />
-        <text x="117" y="118" className="st-t c">uchwyt.3mf</text>
-        {/* sześcian w dokumencie */}
-        <g className="st-cube">
-          <path d="M117 58l18 10v20l-18 10-18-10V68z" className="st-l" />
-          <path d="M99 68l18 10 18-10M117 78v20" className="st-l" />
-        </g>
-      </g>
-      {/* strzałka wysyłki i pasek postępu */}
-      <path d="M190 112V62m-12 12l12-12 12 12" className="st-a st-arrow" />
-      <rect x="40" y="140" width="160" height="4" rx="2" className="st-track" />
-      <rect x="40" y="140" width="160" height="4" rx="2" className="st-fill" />
-    </svg>
+    <div className="ui">
+      <div className="ui-bar">
+        <span className="ui-file">uchwyt.3mf</span>
+        <span className="ui-dim">2.4 MB</span>
+      </div>
+      <div className="ui-calc">
+        <svg viewBox="0 0 80 80" className="ui-model" aria-hidden>
+          {Array.from({ length: 10 }, (_, i) => (
+            <rect key={i} x={18 + Math.abs(i - 5) * 1.6} y={64 - i * 5} width={44 - Math.abs(i - 5) * 3.2} height="3.4" rx="1.2" style={{ animationDelay: `${0.15 + i * 0.12}s` }} />
+          ))}
+          <path d="M34 8h12v6l-6 6-6-6z" className="ui-nozzle" />
+        </svg>
+        <dl>
+          <div style={{ animationDelay: "1.2s" }}><dt>Czas</dt><dd>2 h 14 min</dd></div>
+          <div style={{ animationDelay: "1.5s" }}><dt>Filament</dt><dd>38 g PETG</dd></div>
+          <div style={{ animationDelay: "1.8s" }}><dt>Warstwy</dt><dd>84</dd></div>
+        </dl>
+      </div>
+      <span className="ui-btn">Dodaj do zamówienia</span>
+    </div>
   );
 }
 
 function ArtOffers() {
+  const rows: [string, string, string, string, boolean][] = [
+    ["KW", "Kuba · Kraków", "68 zł", "94%", true],
+    ["MK", "Marta · Wrocław", "74 zł", "88%", false],
+    ["TL", "Tomasz · Gdańsk", "81 zł", "71%", false],
+  ];
   return (
-    <svg viewBox="0 0 240 160" aria-hidden>
-      {[0, 1, 2].map((i) => (
-        <g key={i} transform={`translate(${28 + i * 66} 70)`}>
-          <rect width="52" height="58" rx="5" className="st-l" />
-          <rect x="9" y="12" width="34" height="30" rx="2" className="st-l" />
-          <path d="M14 36h24" className={i === 1 ? "st-a st-layer" : "st-l"} />
-        </g>
-      ))}
-      {/* dymki z ofertami */}
-      <g className="st-offer o1">
-        <rect x="26" y="26" width="58" height="26" rx="13" className="st-tag" />
-        <text x="55" y="43" className="st-t c">68 zł</text>
-      </g>
-      <g className="st-offer o2">
-        <rect x="92" y="18" width="58" height="26" rx="13" className="st-tag acc" />
-        <text x="121" y="35" className="st-t c w">3 dni</text>
-      </g>
-      <g className="st-offer o3">
-        <rect x="158" y="26" width="58" height="26" rx="13" className="st-tag" />
-        <text x="187" y="43" className="st-t c">74 zł</text>
-      </g>
-    </svg>
+    <div className="ui">
+      <div className="ui-bar">
+        <span className="ui-file">Oferty · 3</span>
+        <span className="ui-dim">uchwyt × 12</span>
+      </div>
+      <div className="ui-offers">
+        {rows.map(([ini, who, price, fit, best], i) => (
+          <div key={ini} className={`ui-offer${best ? " best" : ""}`} style={{ animationDelay: `${0.2 + i * 0.45}s` }}>
+            <span className="ui-av">{ini}</span>
+            <span className="ui-who">{who}</span>
+            <span className="ui-fit">{fit}</span>
+            <b>{price}</b>
+          </div>
+        ))}
+      </div>
+      <span className="ui-btn">Przyjmij ofertę</span>
+    </div>
   );
 }
 
-function ArtSplit() {
-  const ys = [34, 80, 126];
+function ArtDelivery() {
   return (
-    <svg viewBox="0 0 240 160" aria-hidden>
-      <rect x="20" y="58" width="44" height="44" rx="6" className="st-l" />
-      <text x="42" y="84" className="st-t c">120</text>
-      {ys.map((y, i) => (
-        <g key={i}>
-          <path d={`M64 80 C96 80 100 ${y} 132 ${y}`} className="st-path" />
-          <circle r="4" className="st-dot" style={{ animationDelay: `${i * 0.35}s`, offsetPath: `path("M64 80 C96 80 100 ${y} 132 ${y}")` }} />
-          <rect x="136" y={y - 15} width="40" height="30" rx="5" className="st-l" />
-          <text x="184" y={y + 4} className="st-t">{["60", "40", "20"][i]} szt.</text>
-        </g>
-      ))}
-    </svg>
+    <div className="ui">
+      <div className="ui-bar">
+        <span className="ui-file">WR-0042 · 120 szt.</span>
+        <span className="ui-dim">3 drukarzy</span>
+      </div>
+      <div className="ui-split" aria-hidden>
+        <i style={{ flex: 60 }} />
+        <i style={{ flex: 40 }} />
+        <i style={{ flex: 20 }} />
+      </div>
+      <div className="ui-split-l">
+        <span>60</span>
+        <span>40</span>
+        <span>20</span>
+      </div>
+      <ol className="ui-steps">
+        {["Przyjęte", "W druku", "Wysłane", "Odebrane ★ 5"].map((t, i) => (
+          <li key={t} style={{ animationDelay: `${0.6 + i * 0.5}s` }}>
+            <span className="ui-ck" />
+            {t}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
-function ArtLayers() {
-  return (
-    <svg viewBox="0 0 240 160" aria-hidden>
-      <path d="M40 128h120" className="st-l" />
-      {Array.from({ length: 9 }, (_, i) => {
-        const w = 70 - Math.abs(i - 4) * 5;
-        return (
-          <rect key={i} x={100 - w / 2} y={118 - i * 10} width={w} height="7" rx="2" className="st-lay" style={{ animationDelay: `${i * 0.22}s` }} />
-        );
-      })}
-      {/* dysza nad modelem */}
-      <g className="st-nozzle">
-        <path d="M92 18h16v10l-8 8-8-8z" className="st-l" />
-      </g>
-      <g className="st-read">
-        <text x="168" y="64" className="st-t">2 h 14 min</text>
-        <text x="168" y="84" className="st-t">38 g PETG</text>
-        <text x="168" y="104" className="st-t">84 warstwy</text>
-      </g>
-    </svg>
-  );
-}
-
-const ARTS = [ArtUpload, ArtOffers, ArtSplit, ArtLayers];
+const ARTS = [ArtCalc, ArtOffers, ArtDelivery];
 
 export default function Steps() {
   const [active, setActive] = useState(0);
@@ -125,21 +115,31 @@ export default function Steps() {
   }, [still, paused]);
 
   return (
-    <div
-      ref={box}
-      className={`contrast-cols${still ? " still" : ""}${paused ? " paused" : ""}`}
-      onMouseLeave={() => setPaused(false)}
-    >
-      {STEPS.map(([n, t, d], i) => {
+    <div ref={box} className={`contrast-cols three${still ? " still" : ""}${paused ? " paused" : ""}`} onMouseLeave={() => setPaused(false)}>
+      {STEPS.map(([n, t, d, href], i) => {
         const Art = ARTS[i];
         const on = still || i === active;
         return (
-          <div key={n} className={`contrast-col${on ? " on" : ""}`} onMouseEnter={() => { setActive(i); setPaused(true); }}>
-            <a href={`#s${n}`} onFocus={() => { setActive(i); setPaused(true); }}>
+          <div
+            key={n}
+            className={`contrast-col${on ? " on" : ""}`}
+            onMouseEnter={() => {
+              setActive(i);
+              setPaused(true);
+            }}
+          >
+            <a
+              href={`#${href}`}
+              onFocus={() => {
+                setActive(i);
+                setPaused(true);
+              }}
+            >
               <span className="step-bar" aria-hidden>
                 <i key={on ? `on-${active}` : "off"} />
               </span>
-              <span className="step-art">
+              {/* key: przy każdej aktywacji animacja rusza od początku */}
+              <span className="step-art" key={on ? `a-${active}` : "idle"}>
                 <Art />
               </span>
               <span className="contrast-n">{n}</span>

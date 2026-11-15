@@ -133,7 +133,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
             <span className="mono">
               <span className="sq" aria-hidden /> Jak to działa
             </span>
-            <h2>Od pliku do paczki w czterech krokach.</h2>
+            <h2>Od pliku do paczki w trzech krokach.</h2>
           </div>
           <Steps />
         </div>
