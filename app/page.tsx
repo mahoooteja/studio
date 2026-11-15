@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import Counter from "@/components/Counter";
-import HeroPrint from "@/components/HeroPrint";
+import HeroStage from "@/components/HeroStage";
+import SmoothScroll from "@/components/SmoothScroll";
 import { SplitHeading } from "@/components/Reveal";
 import { Arrow } from "@/components/ui";
 import Logo from "@/components/Logo";
@@ -69,33 +70,38 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
 
   return (
     <>
+      <SmoothScroll />
       {konto === "usuniete" && <div className="toast">Konto zostało usunięte. Dziękujemy, że byłeś(-aś) z nami.</div>}
 
       {/* ───── HERO (pierwszy ekran) ───── */}
-      <section className="hero">
-        <div className="wrap hero-grid">
-          <div>
+      <HeroStage>
+        <section className="hero2">
+          <div className="hero2-bg" aria-hidden>
+            <span className="hero2-layers" />
+            <span className="hero2-scan" />
+            <span className="hero2-glow" />
+          </div>
+          <div className="wrap hero2-inner">
             <Reveal className="eyebrow mono">
               <span className="pulse" />
-              {makers.filter((m) => m.maker?.available).length} drukarzy przyjmuje teraz zlecenia
+              {available} drukarzy przyjmuje teraz zlecenia
             </Reveal>
             <SplitHeading
               as="h1"
               lines={[
-                "Druk 3D",
+                "Druk 3D od ludzi,",
                 <>
-                  od ludzi, którzy <em>mają</em>
+                  którzy <em>mają</em> drukarki.
                 </>,
-                "drukarki.",
               ]}
             />
-            <Reveal delay={4}>
+            <Reveal delay={3}>
               <p className="hero-lead">
-                Wgraj model albo opisz pomysł. Dopasujemy drukarzy, którzy pasują najlepiej — przyślą oferty z ceną
-                i terminem, a Ty wybierasz. Za duża seria? Drukarze zaproszą kolejnych do pomocy.
+                Wgraj model albo opisz pomysł. Dopasujemy drukarzy, którzy pasują najlepiej. Przyślą oferty z ceną i
+                terminem, a Ty wybierasz.
               </p>
             </Reveal>
-            <Reveal delay={5} className="hero-cta">
+            <Reveal delay={4} className="hero-cta">
               <Link href="/zamow" className="btn btn-primary btn-lg">
                 Złóż zamówienie <Arrow />
               </Link>
@@ -103,7 +109,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
                 Mam drukarkę
               </Link>
             </Reveal>
-            <Reveal delay={6} className="hero-stats">
+            <Reveal delay={5} className="hero-stats">
               <div>
                 <b><Counter to={jobs} /></b>
                 <span className="mono dim">wydrukowanych zleceń</span>
@@ -118,27 +124,36 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
               </div>
             </Reveal>
           </div>
-          <Reveal delay={2}>
-            <HeroPrint />
-          </Reveal>
-        </div>
-      </section>
+          <a href="#jak" className="hero2-down mono" aria-label="Przewiń do opisu">
+            Przewiń <span aria-hidden>↓</span>
+          </a>
+        </section>
+      </HeroStage>
 
-      <section className="hero-index">
+      {/* ───── kontrastowy ekran wjeżdżający na pierwszy ───── */}
+      <section className="contrast" id="jak">
         <div className="wrap">
-          <div className="hero-cols">
+          <div className="contrast-head">
+            <span className="mono">
+              <span className="sq" aria-hidden /> Jak to działa
+            </span>
+            <h2>Od pliku do paczki w czterech krokach.</h2>
+          </div>
+          <div className="contrast-cols">
             {[
               ["01", "Zamówienia", "Plik, pomysł albo projekt prosto z kalkulatora."],
               ["02", "Drukarze", "Ludzie z maszynami w Twojej okolicy przysyłają oferty."],
               ["03", "Wspólny druk", "Duża seria? Kilku drukarzy drukuje równolegle."],
               ["04", "Kalkulator", "Czas, warstwy i materiał, zanim zapytasz."],
             ].map(([n, t, d], i) => (
-              <Reveal key={n} delay={i} className="hero-col">
+              <Reveal key={n} delay={i} className="contrast-col">
                 <a href={`#s${n}`}>
-                  <span className="mono dim">
-                    <span className="sq" aria-hidden /> {n} / {t}
-                  </span>
+                  <span className="contrast-n">{n}</span>
+                  <b>{t}</b>
                   <p>{d}</p>
+                  <span className="contrast-go mono">
+                    Więcej <span aria-hidden>↓</span>
+                  </span>
                 </a>
               </Reveal>
             ))}
