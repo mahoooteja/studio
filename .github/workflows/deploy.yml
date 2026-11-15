@@ -21,7 +21,7 @@ permissions:
 env:
   VERCEL_ORG_ID: team_s7D4Uwurci3fjHxvFtDyhgB8
   VERCEL_PROJECT_ID: prj_063vmapZ2kGaV3hlAj5fuLanQZzI
-  VERCEL_CLI: vercel@50.38.0
+  VERCEL_CLI: vercel@65.16.0
 
 jobs:
   deploy:
