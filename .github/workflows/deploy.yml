@@ -51,9 +51,17 @@ jobs:
 
       - name: Sprawdź dostęp tokenu (konto i zespoły)
         if: steps.token.outputs.ok == 'true'
+        env:
+          T: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          npx --yes $VERCEL_CLI whoami --token="${{ secrets.VERCEL_TOKEN }}" || true
-          npx --yes $VERCEL_CLI teams ls --token="${{ secrets.VERCEL_TOKEN }}" || true
+          echo "długość tokenu: ${#T}"
+          case "$T" in *[[:space:]]*) echo "UWAGA: token zawiera spację lub nową linię";; *) echo "bez białych znaków";; esac
+          echo "--- wersja z automatu ($VERCEL_CLI)"
+          npx --yes $VERCEL_CLI whoami --token="$T" || true
+          echo "--- najnowsza wersja"
+          npx --yes vercel@latest --version || true
+          npx --yes vercel@latest whoami --token="$T" || true
+          curl -s -o /dev/null -w "API /v2/user: %{http_code}\n" -H "Authorization: Bearer $T" https://api.vercel.com/v2/user || true
 
       - name: Pobierz ustawienia projektu z Vercela
         if: steps.token.outputs.ok == 'true'
