@@ -31,6 +31,7 @@ async function ensureSeeded() {
   if (await db.setnx("seeded:v1", Date.now())) await seedV1();
   if (await db.setnx("seeded:v2", Date.now())) await seedV2();
   if (await db.setnx("seeded:v3", Date.now())) await seedV3();
+  if (await db.setnx("seeded:v4", Date.now())) await renumberV4();
   gs.__warstwaSeeded = true;
 }
 
@@ -188,7 +189,6 @@ async function seedV1() {
     await db.set(`req:${r.id}`, r);
     await db.sadd("reqs", r.id);
   }
-  await db.set("counter:req", 1007);
 }
 
 function iso(ms: number) {
@@ -323,9 +323,47 @@ function pushEvent(r: PrintRequest, actorId: string, type: EventType, note?: str
   r.events.push({ id: uid(8), at: Date.now(), actorId, type, note: note?.trim() || undefined, refId });
 }
 
+/**
+ * Numeracja:
+ *  - zamówienie (zlecenie główne): WR-0001, WR-0002, … — kolejny numer w serwisie,
+ *  - zlecenie częściowe (podział serii, pomoc innego drukarza): numer zamówienia + numer części, np. WR-0042/1.
+ */
+const fmtOrder = (n: number) => `WR-${String(n).padStart(4, "0")}`;
+
 async function nextCode() {
-  const n = await kv().incr("counter:req");
-  return `WR-${n}`;
+  return fmtOrder(await kv().incr("counter:order"));
+}
+
+async function nextPartCode(rootId: string) {
+  const root = await kv().get<PrintRequest>(`req:${rootId}`);
+  const base = root?.code ?? (await nextCode());
+  const n = await kv().incr(`counter:part:${rootId}`);
+  return `${base}/${n}`;
+}
+
+/** Jednorazowe przenumerowanie istniejących zleceń na nowy schemat (z podmianą numerów w historii). */
+async function renumberV4() {
+  const db = kv();
+  const ids = await db.smembers("reqs");
+  const all = ((await db.mget<PrintRequest>(ids.map((i) => `req:${i}`))).filter(Boolean) as PrintRequest[]).sort(
+    (a, b) => a.createdAt - b.createdAt,
+  );
+  const map = new Map<string, string>();
+  const roots = all.filter((r) => r.rootId === r.id || !all.some((x) => x.id === r.rootId));
+  roots.forEach((r, i) => map.set(r.id, fmtOrder(i + 1)));
+  for (const root of roots) {
+    const parts = all.filter((r) => r.rootId === root.id && r.id !== root.id);
+    parts.forEach((c, i) => map.set(c.id, `${map.get(root.id)}/${i + 1}`));
+    await db.set(`counter:part:${root.id}`, parts.length);
+  }
+  const oldToNew = new Map(all.map((r) => [r.code, map.get(r.id)!]));
+  const swap = (t?: string) => (t ? t.replace(/WR-\d+/g, (m) => oldToNew.get(m) ?? m) : t);
+  for (const r of all) {
+    r.code = map.get(r.id)!;
+    for (const e of r.events) e.note = swap(e.note);
+    await db.set(`req:${r.id}`, r); // bez zmiany updatedAt — kolejność list zostaje
+  }
+  await db.set("counter:order", roots.length);
 }
 
 export interface NewRequestInput {
@@ -504,7 +542,7 @@ export async function askForHelp(
   const cid = `r_${uid(10)}`;
   const child: PrintRequest = {
     id: cid,
-    code: await nextCode(),
+    code: await nextPartCode(r.rootId),
     rootId: r.rootId,
     parentId: r.id,
     requestedById: user.id,
@@ -844,7 +882,7 @@ export async function acceptOffers(requestId: string, user: User, allocations: {
     const part: PrintRequest = {
       ...r,
       id: cid,
-      code: await nextCode(),
+      code: await nextPartCode(r.id),
       parentId: r.id,
       rootId: r.id,
       split: true,

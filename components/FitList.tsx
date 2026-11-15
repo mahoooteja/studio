@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Fit } from "@/lib/match";
 import type { PublicUser } from "@/lib/types";
 import { Avatar } from "./ui";
+import FitScore, { FIT_EXPLAIN } from "./FitScore";
 
 /** Lista najlepiej dopasowanych drukarzy z wynikiem i powodami. */
 export default function FitList({
@@ -42,10 +43,11 @@ export default function FitList({
                   {f.warnings[0] && <span className="fit-warn"> · {f.warnings[0]}</span>}
                 </div>
               </div>
-              <span className="fit-score">{f.score}%</span>
+              <FitScore score={f.score} reasons={f.reasons} warnings={f.warnings} focusable={false} />
             </Link>
           );
         })}
+        {fits.length > 0 && <p className="fit-explain">{FIT_EXPLAIN}</p>}
         {note && <p className="hint" style={{ marginTop: 6 }}>{note}</p>}
       </div>
     </div>

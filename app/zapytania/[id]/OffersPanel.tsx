@@ -4,6 +4,7 @@ import Link from "next/link";
 import { acceptOfferAction } from "@/app/actions";
 import Submit from "@/components/Submit";
 import { Avatar } from "@/components/ui";
+import FitScore from "@/components/FitScore";
 import type { Fit } from "@/lib/match";
 import type { Offer, PrintRequest, PublicUser } from "@/lib/types";
 
@@ -84,7 +85,7 @@ export default function OffersPanel({
                         {u?.maker ? ` · ${u.maker.jobsDone} zleceń` : ""}
                       </div>
                     </div>
-                    {f && <span className="fit-score" title={f.reasons.join(", ")}>{f.score}%</span>}
+                    {f && <FitScore score={f.score} reasons={f.reasons} warnings={f.warnings} />}
                   </div>
                   <div className="offer-nums">
                     <div>

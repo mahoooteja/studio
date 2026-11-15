@@ -50,7 +50,7 @@ const WIRES: Record<string, string> = {
 };
 
 const NODES: { id: string; x: number; y: number; k: string; t: string }[] = [
-  { id: "client", x: 40, y: 200, k: "ZAMAWIAJĄCY", t: "Jan · WR-1042" },
+  { id: "client", x: 40, y: 200, k: "ZAMAWIAJĄCY", t: "Jan · WR-0042" },
   { id: "a", x: 250, y: 200, k: "BEST FIT 94%", t: "Kraków · X1C" },
   { id: "acc", x: 470, y: 60, k: "OFERTA", t: "540 zł · 5 dni" },
   { id: "help", x: 470, y: 200, k: "PROSI O POMOC", t: "Drukarz B · 20 szt." },

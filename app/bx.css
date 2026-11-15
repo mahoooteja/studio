@@ -1458,3 +1458,181 @@ html.lenis body {
     gap: 40px 28px;
   }
 }
+
+/* ───── zdjęcia w zamówieniach: całe, bez przycinania ───── */
+.order-cover {
+  aspect-ratio: 4 / 3;
+  background: #111113;
+}
+.order-cover .cover-blur {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  object-fit: cover;
+  filter: blur(18px) brightness(0.45) saturate(0.8);
+  transform: none;
+}
+.order-cover .cover-fit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 8px;
+}
+.order-card:hover .order-cover .cover-blur {
+  transform: none;
+}
+.order-card:hover .order-cover .cover-fit {
+  transform: scale(1.03);
+}
+.gallery-item {
+  background: #111113;
+}
+.gallery-item img {
+  object-fit: contain;
+}
+
+/* ───── dopasowanie: większy wynik z opisem i wyjaśnieniem ───── */
+.fitbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  cursor: help;
+  flex: 0 0 auto;
+  outline: none;
+}
+.fitbox b {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.fitbox small {
+  font: 500 10px/1.25 var(--label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.fitbox.mid {
+  background: color-mix(in srgb, var(--wait) 9%, transparent);
+  border-color: color-mix(in srgb, var(--wait) 30%, transparent);
+}
+.fitbox.mid b {
+  color: var(--wait);
+  background: color-mix(in srgb, var(--wait) 14%, transparent);
+}
+.fitbox.lo {
+  background: transparent;
+  border-color: var(--line-2);
+}
+.fitbox.lo b {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.fit-q {
+  display: inline-grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  margin-left: 2px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 9px;
+  line-height: 1;
+}
+.fit-tip {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: min(300px, 80vw);
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #18181b;
+  border: 1px solid var(--line-2);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  color: var(--muted);
+  font: 400 13px/1.5 var(--sans);
+  text-transform: none;
+  letter-spacing: 0;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
+  pointer-events: none;
+}
+.fit-tip strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.fit-tip ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+.fit-tip li::before {
+  margin-right: 6px;
+}
+.fit-tip li.ok::before {
+  content: "✓";
+  color: var(--accent);
+}
+.fit-tip li.no::before {
+  content: "!";
+  color: var(--wait);
+}
+.fitbox:hover .fit-tip,
+.fitbox:focus .fit-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.fit-explain {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 6px;
+}
+.fit-explain b {
+  color: var(--text);
+  font-weight: 600;
+}
+.board-explain {
+  margin: 0 0 18px;
+  max-width: 760px;
+}
+.order-card {
+  overflow: visible;
+}
+
+.order-top {
+  flex-wrap: wrap;
+}
+.order-top > .mono {
+  white-space: nowrap;
+}
+.order-fit {
+  display: flex;
+  margin-top: -2px;
+}
+.order-fit .fit-tip {
+  left: 0;
+  right: auto;
+}

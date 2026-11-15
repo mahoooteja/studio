@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Empty } from "@/components/ui";
+import FitScore from "@/components/FitScore";
 
 export interface BoardItem {
   id: string;
@@ -93,13 +94,22 @@ export default function Board({ items, isMaker }: { items: BoardItem[]; isMaker:
         </select>
         <input className="input search" placeholder="Szukaj w zleceniach…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Szukaj zleceń" />
       </div>
+      {isMaker && (
+        <p className="fit-explain board-explain">
+          <b>% dopasowania</b> pokazuje, jak bardzo zlecenie pasuje do Twojego profilu: materiały, kolory, pole robocze,
+          termin, dostępność i oceny. Od 80% świetne, od 60% dobre. Najedź na wynik, żeby zobaczyć szczegóły.
+        </p>
+      )}
       {list.length ? (
         <div className="board" key={`${mat}-${forMe}-${noOffer}-${sort}`}>
           {list.map((i, n) => (
             <Link key={i.id} href={`/zapytania/${i.id}`} className={`order-card${i.invited ? " invited" : ""}`} style={{ ["--i" as string]: n }}>
               <div className={`order-cover${i.cover ? "" : " empty"}`}>
                 {i.cover ? (
-                  <img src={i.cover} alt="" loading="lazy" />
+                  <>
+                    <img src={i.cover} alt="" aria-hidden className="cover-blur" loading="lazy" />
+                    <img src={i.cover} alt="" className="cover-fit" loading="lazy" />
+                  </>
                 ) : i.swatches.length ? (
                   <div className="swatches">{i.swatches.slice(0, 6).map((c, k) => <i key={k} style={{ background: c }} />)}</div>
                 ) : (
@@ -112,8 +122,12 @@ export default function Board({ items, isMaker }: { items: BoardItem[]; isMaker:
               <div className="order-top">
                 <span className="mono dim">{i.code} · {SOURCE[i.source ?? "file"]}</span>
                 {i.own ? <span className="tag-help">Twoje</span> : i.invited ? <span className="tag-fit">Polecane dla Ciebie</span> : null}
-                {i.fit && <span className="fit-score" title="Dopasowanie do Twojego profilu">{i.fit.score}%</span>}
               </div>
+              {i.fit && (
+                <div className="order-fit">
+                  <FitScore score={i.fit.score} reasons={i.fit.reasons} warnings={i.fit.warning ? [i.fit.warning] : []} who="ty" focusable={false} />
+                </div>
+              )}
               <h3>{i.title}</h3>
               <p className="order-desc">{i.description || "Szczegóły w plikach zlecenia."}</p>
               <div className="chips">
