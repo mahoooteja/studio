@@ -87,6 +87,7 @@ export default function SlicerTool({
   const [error, setError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const [showOverhangs, setShowOverhangs] = useState(true);
+  const [tab, setTab] = useState<"print" | "filament" | "bed">("print");
   const input = useRef<HTMLInputElement>(null);
   const appendNext = useRef(false);
 
@@ -338,16 +339,227 @@ export default function SlicerTool({
       });
   }, [remote, open]);
 
+
+  const warnings: { text: string; fix?: boolean }[] = [];
+  if (fileCheck?.overlaps.length)
+    warnings.push({ text: `Części nachodzą na siebie: ${fileCheck.overlaps.slice(0, 3).map(([a, b]) => `${names[a]} ↔ ${names[b]}`).join(", ")}${fileCheck.overlaps.length > 3 ? "…" : ""}`, fix: true });
+  if (fileCheck && !fileCheck.fits) warnings.push({ text: `Nie mieści się na stole ${bed.w} × ${bed.d} mm`, fix: true });
+  if (fileCheck?.tooTall.length) warnings.push({ text: `Za wysokie (max ${bed.h} mm): ${fileCheck.tooTall.map((i) => names[i]).join(", ")}` });
+  if (plan?.oversize.length) warnings.push({ text: `Za duże na ten stół: ${plan.oversize.map((i) => names[i]).join(", ")}` });
+  if (plan && mode === "manual" && multi && plan.plates.some((p) => p.cs.mixedLayers > 0))
+    warnings.push({ text: "Kilka kolorów w jednej warstwie — ręczna zmiana nie wystarczy" });
+  for (const w of new Set(plan?.plates.flatMap((p) => p.est.warnings) ?? [])) warnings.push({ text: w });
+
+  const TABS = [
+    ["print", "Druk"],
+    ["filament", "Filamenty"],
+    ["bed", "Stół"],
+  ] as const;
+
   return (
-    <div className="two-col slicer">
+    <div className="sl">
       {ordering && (
         <div className="order-overlay" role="status">
           <span className="spinner" /> {ordering}
         </div>
       )}
-      <div className="stack">
+      <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { open(e.target.files, appendNext.current); e.target.value = ""; }} />
+
+      {/* ---------- Menu po lewej ---------- */}
+      <aside className="sl-side panel">
+        <div className="sl-tabs" role="tablist">
+          {TABS.map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+              {label}
+              {id === "filament" && multi && <span className="sl-badge">{usedFilaments.length}</span>}
+              {id === "bed" && plan && plan.plates.length > 1 && <span className="sl-badge">{plan.plates.length}</span>}
+            </button>
+          ))}
+        </div>
+
+        <div className="sl-side-body">
+          {tab === "print" && (
+            <>
+              <div className="form-grid">
+                <div className="field">
+                  <label htmlFor="quantity">Ilość</label>
+                  <input className="input" id="quantity" type="number" min={1} max={1000} value={q}
+                    onChange={(e) => set("quantity", Math.max(1, Math.min(1000, Math.round(+e.target.value) || 1)))} />
+                </div>
+                <div className="field">
+                  <label htmlFor="layerHeight">Warstwa</label>
+                  <select className="select" id="layerHeight" value={settings.layerHeight} onChange={(e) => set("layerHeight", +e.target.value)}>
+                    {[0.08, 0.12, 0.16, 0.2, 0.24, 0.28].map((v) => <option key={v} value={v}>{v} mm</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="walls">Ścianki</label>
+                  <select className="select" id="walls" value={settings.walls} onChange={(e) => set("walls", +e.target.value)}>
+                    {[1, 2, 3, 4, 5, 6].map((v) => <option key={v}>{v}</option>)}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="unit">Jednostki pliku</label>
+                  <select className="select" id="unit" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
+                    <option value="mm">mm</option>
+                    <option value="cm">cm</option>
+                    <option value="m">m</option>
+                    <option value="in">cale</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="infill">Wypełnienie <b className="sl-val">{settings.infill}%</b></label>
+                <input id="infill" className="range" type="range" min={0} max={100} step={5} value={settings.infill} onChange={(e) => set("infill", +e.target.value)} />
+              </div>
+
+              <div className="field">
+                <span className="label">Prędkość</span>
+                <div className="sl-pills">
+                  {(Object.keys(PROFILES) as SpeedProfile[]).map((p) => (
+                    <button key={p} type="button" className={settings.profile === p ? "on" : ""} title={PROFILES[p].hint} onClick={() => set("profile", p)}>
+                      {p === "fast" ? "Szybka" : "Zwykła"}
+                    </button>
+                  ))}
+                </div>
+                <span className="hint">{PROFILES[settings.profile].hint}</span>
+              </div>
+
+              <div className="field">
+                <span className="label">Podpory</span>
+                <div className="sl-pills">
+                  {([["none", "Brak"], ["normal", "Zwykłe"], ["tree", "Drzewka"]] as [SupportType, string][]).map(([v, l]) => (
+                    <button key={v} type="button" className={settings.supports === v ? "on" : ""} onClick={() => set("supports", v)}>{l}</button>
+                  ))}
+                </div>
+              </div>
+
+              {settings.supports !== "none" && (
+                <div className="field">
+                  <label htmlFor="supportAngle">Podpory poniżej <b className="sl-val">{settings.supportAngle}°</b></label>
+                  <input id="supportAngle" className="range" type="range" min={20} max={70} step={5} value={settings.supportAngle} onChange={(e) => set("supportAngle", +e.target.value)} />
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === "filament" && (
+            <>
+              {!model && <p className="hint">Najpierw wgraj model.</p>}
+              {model && (
+                <>
+                  <div className="field">
+                    <span className="label">Filamenty</span>
+                    <ul className="sl-list">
+                      {filaments.map((f, i) => (
+                        <li key={i} className="sl-fil">
+                          <input type="color" className="color-input" value={f.color} aria-label={`Kolor: ${f.label}`} onChange={(e) => setFilament(i, { color: e.target.value })} />
+                          <input className="input input-sm" value={f.label} aria-label="Nazwa" onChange={(e) => setFilament(i, { label: e.target.value })} />
+                          <select className="select select-sm" value={f.material} aria-label="Materiał" onChange={(e) => setFilament(i, { material: e.target.value as MaterialId })}>
+                            {Object.entries(MATERIALS).map(([id, m]) => <option key={id} value={id}>{m.name}</option>)}
+                          </select>
+                        </li>
+                      ))}
+                    </ul>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={addFilament}>+ Filament</button>
+                  </div>
+
+                  <div className="field">
+                    <span className="label">Części</span>
+                    <ul className="sl-list">
+                      {model.items.map((it, i) => {
+                        const fromFile = itemGroups[i] ?? [];
+                        const fileFils = new Set(fromFile.map((g) => groupFilament[g]));
+                        const current = itemOverride[i];
+                        const shown = current ?? (fileFils.size > 1 ? null : groupFilament[fromFile[0]] ?? 0);
+                        return (
+                          <li key={i} className="sl-part">
+                            <i className={`dot${shown === null ? " multi" : ""}`} style={shown !== null ? { background: filaments[shown]?.color } : undefined} />
+                            <span className="ellipsis" title={it.name}>{it.name}</span>
+                            <select className="select select-sm" value={current === null ? "file" : String(current)} aria-label={`Filament: ${it.name}`}
+                              onChange={(e) => setItemOverride((ov) => ov.map((v, j) => (j === i ? (e.target.value === "file" ? null : +e.target.value) : v)))}>
+                              <option value="file">{fileFils.size > 1 ? `Z pliku (${fileFils.size} kolory)` : "Z pliku"}</option>
+                              {filaments.map((f, j) => <option key={j} value={j}>{f.label}</option>)}
+                            </select>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+
+                  {multi && (
+                    <div className="field">
+                      <span className="label">Zmiana koloru</span>
+                      <div className="sl-pills">
+                        {(Object.keys(MULTI_MODES) as MultiMode[]).map((m) => (
+                          <button key={m} type="button" className={mode === m ? "on" : ""} title={MULTI_MODES[m].hint} onClick={() => { setMode(m); setWaste(MULTI_MODES[m].waste); }}>
+                            {m === "ams" ? "AMS / MMU" : m === "toolchanger" ? "Wiele głowic" : "Ręcznie"}
+                          </button>
+                        ))}
+                      </div>
+                      {mode !== "manual" && (
+                        <div className="sl-inline">
+                          <label htmlFor="waste">Odpad na zmianę</label>
+                          <input id="waste" className="input input-sm" type="number" min={0} max={5} step={0.05} value={waste}
+                            onChange={(e) => setWaste(Math.max(0, Math.min(5, +e.target.value || 0)))} />
+                          <span className="dim">g</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          {tab === "bed" && (
+            <>
+              <div className="field">
+                <label htmlFor="bed">Drukarka</label>
+                <select className="select" id="bed" value={bedId} onChange={(e) => setBedId(e.target.value)}>
+                  {BEDS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <span className="label">Kolory</span>
+                <div className="sl-pills">
+                  <button type="button" className={effPlateMode === "single" ? "on" : ""} onClick={() => setPlateMode("single")}>Razem</button>
+                  <button type="button" className={effPlateMode === "perColor" ? "on" : ""} disabled={!splittable} onClick={() => setPlateMode("perColor")}>Osobne stoły</button>
+                </div>
+                <span className="hint">{splittable ? "Osobne stoły: każdy kolor drukuje się osobno, bez zmian koloru." : "Osobne stoły wymagają części w różnych kolorach."}</span>
+              </div>
+              {effPlacement === "auto" && (
+                <div className="sl-inline">
+                  <label htmlFor="gap">Odstęp między częściami</label>
+                  <input id="gap" className="input input-sm" type="number" min={1} max={30} step={1} value={gap} onChange={(e) => setGap(Math.max(1, Math.min(30, Math.round(+e.target.value) || 1)))} />
+                  <span className="dim">mm</span>
+                </div>
+              )}
+
+              {singleTotal && perColorTotal && (
+                <div className="sl-compare">
+                  <button type="button" className={effPlateMode === "single" ? "on" : ""} onClick={() => setPlateMode("single")}>
+                    <span>Razem</span>
+                    <b>{formatDuration(singleTotal.seconds * q)}</b>
+                    <small>odpad {grams(singleTotal.wasteGrams * q)}</small>
+                  </button>
+                  <button type="button" className={effPlateMode === "perColor" ? "on" : ""} onClick={() => setPlateMode("perColor")}>
+                    <span>Osobne stoły</span>
+                    <b>{formatDuration(perColorTotal.seconds * q)}</b>
+                    <small>{plates(perColorTotal.plates.length)}</small>
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </aside>
+
+      {/* ---------- Środek: model ---------- */}
+      <div className="sl-main">
         <div
-          className={`panel dropzone${drag ? " drag" : ""}${model ? " has-file" : ""}`}
+          className={`panel sl-stage${drag ? " drag" : ""}`}
           onDragOver={(e) => {
             e.preventDefault();
             setDrag(true);
@@ -359,407 +571,154 @@ export default function SlicerTool({
             open(e.dataTransfer.files, false);
           }}
         >
-          <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { open(e.target.files, appendNext.current); e.target.value = ""; }} />
-          <div className="panel-head">
-            <span className="mono ellipsis">{model ? model.name : "01 · Model"}</span>
-            {model && (
-              <div className="row-tight">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => pick(true)}>
-                  + Dodaj część
-                </button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => pick(false)}>
-                  Zmień plik
-                </button>
-              </div>
-            )}
-          </div>
           {view ? (
             <div className="viewer-wrap">
               <Viewer positions={view.pos} overhang={view.ov} showOverhangs={showOverhangs} colors={view.col} beds={view.beds} />
-              {plan && plan.plates.length > 1 && (
-                <div className="plate-tags mono">
-                  {plan.plates.map((p) => <span key={p.label}>{p.label}</span>)}
-                </div>
-              )}
-              <div className="viewer-tools">
-                <div className="tool-group" role="group" aria-label="Obrót modelu">
-                  <span className="mono dim">Obróć</span>
-                  {(["x+", "x-", "y+", "y-"] as Turn[]).map((t) => (
-                    <button key={t} type="button" className="btn btn-sm" onClick={() => setTurns((v) => [...v, t])} title={`90° wokół osi ${t[0].toUpperCase()}`}>
-                      {t[0].toUpperCase()} {t[1] === "+" ? "↻" : "↺"}
-                    </button>
-                  ))}
-                  {turns.length > 0 && (
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTurns([])}>
-                      Reset
-                    </button>
-                  )}
-                </div>
-                <label className="check">
-                  <input type="checkbox" checked={showOverhangs} onChange={(e) => setShowOverhangs(e.target.checked)} />
-                  <span>
-                    Pokaż nawisy <i className="swatch" />
-                  </span>
-                </label>
+              <div className="sl-overlay mono">
+                <span className="ellipsis">{model?.name}</span>
+                {plan && plan.plates.length > 1 && plan.plates.map((p, i) => <span key={p.label}>Stół {i + 1}</span>)}
               </div>
             </div>
           ) : model ? (
             <div className="viewer" />
           ) : (
-            <button type="button" className="drop-cta" onClick={() => pick(false)} disabled={!!loading}>
+            <button type="button" className="drop-cta sl-drop" onClick={() => pick(false)} disabled={!!loading}>
               <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
                 <path d="M20 26V8M13 15l7-7 7 7" />
                 <path d="M6 26v6h28v-6" />
               </svg>
-              <b>Przeciągnij plik tutaj lub kliknij, aby wybrać</b>
-              <span className="mono dim">STL · 3MF · STEP — plik nie opuszcza Twojej przeglądarki</span>
-              <span className="mono dim">Wielokolorowy: 3MF z kolorami albo kilka plików naraz (jeden plik = jedna część)</span>
+              <b>Upuść plik albo kliknij</b>
+              <span className="mono dim">STL · 3MF · STEP · możesz wybrać kilka plików</span>
             </button>
           )}
           {(loading || busy) && (
             <div className="viewer-status mono">
-              <span className="spinner" /> {loading ?? "Liczenie…"}
+              <span className="spinner" /> {loading ?? "Liczę…"}
+            </div>
+          )}
+
+          {model && (
+            <div className="sl-toolbar">
+              <div className="tool-group" role="group" aria-label="Obrót">
+                <span className="mono dim">Obróć</span>
+                {(["x+", "x-", "y+", "y-"] as Turn[]).map((t) => (
+                  <button key={t} type="button" className="btn btn-sm" onClick={() => setTurns((v) => [...v, t])} title={`90° wokół osi ${t[0].toUpperCase()}`}>
+                    {t[0].toUpperCase()} {t[1] === "+" ? "↻" : "↺"}
+                  </button>
+                ))}
+                {turns.length > 0 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTurns([])}>Reset</button>}
+              </div>
+              <div className="tool-group" role="group" aria-label="Ułożenie">
+                <span className="mono dim">Na stole</span>
+                <div className="sl-pills sm">
+                  <button type="button" className={effPlacement === "file" ? "on" : ""} disabled={effPlateMode === "perColor"} onClick={() => setPlacement("file")}>Jak w pliku</button>
+                  <button type="button" className={effPlacement === "auto" ? "on" : ""} onClick={() => setPlacement("auto")}>Rozmieść</button>
+                </div>
+              </div>
+              <div className="tool-group">
+                <label className="check">
+                  <input type="checkbox" checked={showOverhangs} onChange={(e) => setShowOverhangs(e.target.checked)} />
+                  <span>Nawisy <i className="swatch" /></span>
+                </label>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => pick(true)}>+ Część</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => pick(false)}>Nowy plik</button>
+              </div>
             </div>
           )}
         </div>
 
         {error && <div className="alert" role="alert">{error}</div>}
 
-        {model && (
-          <div className="panel">
-            <div className="panel-head">
-              <span className="mono">03 · Filamenty i części</span>
-              <span className="mono dim">{multi ? `${usedFilaments.length} filamenty w użyciu` : "jeden filament"}</span>
-            </div>
-            <div className="panel-body stack-sm">
-              <div>
-                <span className="label">Filamenty</span>
-                <ul className="color-list">
-                  {filaments.map((f, i) => (
-                    <li key={i} className="filament-row">
-                      <input type="color" className="color-input" value={f.color} aria-label={`Kolor: ${f.label}`} onChange={(e) => setFilament(i, { color: e.target.value })} />
-                      <input className="input input-sm" value={f.label} aria-label="Nazwa filamentu" onChange={(e) => setFilament(i, { label: e.target.value })} />
-                      <select className="select select-sm" value={f.material} aria-label={`Materiał: ${f.label}`} onChange={(e) => setFilament(i, { material: e.target.value as MaterialId })}>
-                        {Object.entries(MATERIALS).map(([id, m]) => <option key={id} value={id}>{m.name}</option>)}
-                      </select>
-                      <span className="mono dim num">{plan ? (plan.grams[i] > 0.0001 ? grams(plan.grams[i] * q) : "—") : ""}</span>
-                    </li>
-                  ))}
-                </ul>
-                <button type="button" className="btn btn-ghost btn-sm add-btn" onClick={addFilament}>
-                  + Dodaj filament
-                </button>
-              </div>
+        {warnings.map((w) => (
+          <div key={w.text} className="alert warn sl-warn">
+            <span>{w.text}</span>
+            {w.fix && <button type="button" className="btn btn-sm" onClick={() => setPlacement("auto")}>Rozmieść</button>}
+          </div>
+        ))}
 
-              <div>
-                <span className="label">Części ({model.items.length})</span>
-                <ul className="color-list">
-                  {model.items.map((it, i) => {
-                    const fromFile = itemGroups[i] ?? [];
-                    const multiFile = new Set(fromFile.map((g) => groupFilament[g])).size > 1;
-                    const current = itemOverride[i];
-                    const shown = current ?? (multiFile ? null : groupFilament[fromFile[0]] ?? 0);
-                    const plate = plan?.plates.findIndex((p) => p.items.includes(i)) ?? -1;
-                    return (
-                      <li key={i} className="part-row">
-                        <i className={`dot${shown === null ? " multi" : ""}`} style={shown !== null ? { background: filaments[shown]?.color } : undefined} />
-                        <span className="ellipsis" title={it.name}>{it.name}</span>
-                        <select className="select select-sm" value={current === null ? "file" : String(current)} aria-label={`Filament części ${it.name}`}
-                          onChange={(e) => setItemOverride((ov) => ov.map((v, j) => (j === i ? (e.target.value === "file" ? null : +e.target.value) : v)))}>
-                          <option value="file">{multiFile ? `Z pliku (${new Set(fromFile.map((g) => groupFilament[g])).size} kolory)` : `Z pliku · ${filaments[groupFilament[fromFile[0]] ?? 0]?.label ?? ""}`}</option>
-                          {filaments.map((f, j) => <option key={j} value={j}>{f.label} · {MATERIALS[f.material].name}</option>)}
-                        </select>
-                        <span className="mono dim num">{plan && plan.plates.length > 1 && plate >= 0 ? `stół ${plate + 1}` : ""}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-
-              {multi && (
-                <>
-                  <div className="field">
-                    <span className="label">Zmiana koloru</span>
-                    <div className="seg three">
-                      {(Object.keys(MULTI_MODES) as MultiMode[]).map((m) => (
-                        <label key={m} title={MULTI_MODES[m].hint}>
-                          <input type="radio" name="multimode" checked={mode === m} onChange={() => { setMode(m); setWaste(MULTI_MODES[m].waste); }} />
-                          <b>{MULTI_MODES[m].name}</b>
-                          <span>{MULTI_MODES[m].hint}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                  {mode !== "manual" && (
-                    <div className="field inline-field">
-                      <label htmlFor="waste">Odpad na zmianę (g)</label>
-                      <input id="waste" className="input" type="number" min={0} max={5} step={0.05} value={waste}
-                        onChange={(e) => setWaste(Math.max(0, Math.min(5, +e.target.value || 0)))} />
-                    </div>
-                  )}
-                  {plan && (
-                    <div className="spec">
-                      <div className="spec-row"><span>{mode === "manual" ? "Ręczne zmiany filamentu" : "Zmiany koloru"}</span><span>{fmt(plan.changes * q)}</span></div>
-                      {mode !== "manual" && <div className="spec-row"><span>Odpad (płukanie + wieża)</span><span>{grams(plan.wasteGrams * q)}</span></div>}
-                      {mode !== "manual" && <div className="spec-row"><span>Dodatkowy czas</span><span>{formatDuration(extraSeconds * q)}</span></div>}
-                    </div>
-                  )}
-                  {plan && mode === "manual" && plan.plates.some((p) => p.cs.mixedLayers > 0) && (
-                    <div className="alert warn">
-                      {fmt(plan.plates.reduce((a, p) => a + p.cs.mixedLayers, 0))} warstw ma więcej niż jeden kolor — ręczna zmiana na wysokości tego nie wydrukuje. Potrzebny AMS/MMU albo zmieniacz narzędzi.
-                    </div>
-                  )}
-                </>
-              )}
+        {plan && (
+          <div className="sl-summary">
+            <div className="sl-kpi">
+              <span>Czas</span>
+              <b>{formatDuration(plan.seconds * q)}</b>
+              <small>
+                {plan.plates.length > 1 ? plates(plan.plates.length) : extraSeconds > 0 ? `zmiany koloru ${formatDuration(extraSeconds * q)}` : q > 1 ? `${q} szt.` : " "}
+              </small>
             </div>
+            <div className="sl-kpi">
+              <span>Filament</span>
+              <b>{grams(totalGrams * q)}</b>
+              <small>{fmt(plan.meters * q, 1)} m</small>
+            </div>
+            <div className="sl-kpi">
+              <span>Podpory</span>
+              <b>{settings.supports === "none" ? "—" : grams(supportGrams * q)}</b>
+              <small>{settings.supports === "none" ? "wyłączone" : supportGrams > 0 ? " " : "niepotrzebne"}</small>
+            </div>
+            {multi && (
+              <div className="sl-kpi">
+                <span>Odpad</span>
+                <b>{grams(plan.wasteGrams * q)}</b>
+                <small>{fmt(plan.changes * q)} {plural(plan.changes * q, "zmiana", "zmiany", "zmian")} koloru</small>
+              </div>
+            )}
           </div>
         )}
 
-        {model && (
-          <div className="panel">
-            <div className="panel-head">
-              <span className="mono">04 · Stół i rozmieszczenie</span>
-              <span className="mono dim">{plan ? plates(plan.plates.length) : ""}</span>
-            </div>
-            <div className="panel-body stack-sm">
-              <div className="field">
-                <label htmlFor="bed">Drukarka (stół)</label>
-                <select className="select" id="bed" value={bedId} onChange={(e) => setBedId(e.target.value)}>
-                  {BEDS.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <span className="label">Rozmieszczenie</span>
-                <div className="seg">
-                  <label className={effPlateMode === "perColor" ? "disabled" : ""}>
-                    <input type="radio" name="placement" checked={effPlacement === "file"} disabled={effPlateMode === "perColor"} onChange={() => setPlacement("file")} />
-                    <b>Jak w pliku</b>
-                    <span>układ z 3MF / CAD bez zmian</span>
-                  </label>
-                  <label>
-                    <input type="radio" name="placement" checked={effPlacement === "auto"} onChange={() => setPlacement("auto")} />
-                    <b>Automatycznie</b>
-                    <span>bez kolizji, jak najciaśniej</span>
-                  </label>
-                </div>
-              </div>
-              {effPlacement === "auto" && (
-                <div className="field inline-field">
-                  <label htmlFor="gap">Odstęp między częściami (mm)</label>
-                  <input id="gap" className="input" type="number" min={1} max={30} step={1} value={gap} onChange={(e) => setGap(Math.max(1, Math.min(30, Math.round(+e.target.value) || 1)))} />
-                </div>
-              )}
-              <div className="field">
-                <span className="label">Stoły</span>
-                <div className="seg">
-                  <label>
-                    <input type="radio" name="plates" checked={effPlateMode === "single"} onChange={() => setPlateMode("single")} />
-                    <b>Wspólny stół</b>
-                    <span>wszystkie kolory razem</span>
-                  </label>
-                  <label className={splittable ? "" : "disabled"} title={splittable ? "" : "Potrzebne co najmniej dwie części w różnych kolorach"}>
-                    <input type="radio" name="plates" checked={effPlateMode === "perColor"} disabled={!splittable} onChange={() => setPlateMode("perColor")} />
-                    <b>Kolor na osobnym stole</b>
-                    <span>{splittable ? "bez zmian koloru i odpadu" : "wymaga części w różnych kolorach"}</span>
-                  </label>
-                </div>
-              </div>
-
-              {fileCheck && fileCheck.overlaps.length > 0 && (
-                <div className="alert warn action-alert">
-                  <span>
-                    Części nachodzą na siebie:{" "}
-                    {fileCheck.overlaps.slice(0, 4).map(([a, b]) => `${names[a]} ↔ ${names[b]}`).join(", ")}
-                    {fileCheck.overlaps.length > 4 ? ` i ${fileCheck.overlaps.length - 4} więcej` : ""}. Jeśli to elementy jednego wydruku wielokolorowego, zostaw układ z pliku.
-                  </span>
-                  <button type="button" className="btn btn-sm" onClick={() => setPlacement("auto")}>Rozmieść automatycznie</button>
-                </div>
-              )}
-              {fileCheck && !fileCheck.fits && (
-                <div className="alert warn action-alert">
-                  <span>Układ z pliku zajmuje {fmt(fileCheck.size[0])} × {fmt(fileCheck.size[1])} mm — nie mieści się na stole {bed.w} × {bed.d} mm.</span>
-                  <button type="button" className="btn btn-sm" onClick={() => setPlacement("auto")}>Rozmieść automatycznie</button>
-                </div>
-              )}
-              {fileCheck && fileCheck.tooTall.length > 0 && (
-                <div className="alert warn">Za wysokie dla tej drukarki (max {bed.h} mm): {fileCheck.tooTall.map((i) => names[i]).join(", ")}.</div>
-              )}
-              {plan && plan.oversize.length > 0 && (
-                <div className="alert warn">Nie mieści się na stole {bed.w} × {bed.d} mm: {plan.oversize.map((i) => names[i]).join(", ")}.</div>
-              )}
-
-              {singleTotal && perColorTotal && (
-                <div className="compare">
-                  <div className={effPlateMode === "single" ? "on" : ""}>
-                    <span className="mono dim">Wspólny stół</span>
-                    <b>{formatDuration(singleTotal.seconds * q)}</b>
-                    <span className="mono dim">{plates(singleTotal.plates.length)} · odpad {grams(singleTotal.wasteGrams * q)} · {fmt(singleTotal.changes * q)} {plural(singleTotal.changes * q, "zmiana", "zmiany", "zmian")}</span>
-                  </div>
-                  <div className={effPlateMode === "perColor" ? "on" : ""}>
-                    <span className="mono dim">Kolor na osobnym stole</span>
-                    <b>{formatDuration(perColorTotal.seconds * q)}</b>
-                    <span className="mono dim">{plates(perColorTotal.plates.length)} · odpad {grams(perColorTotal.wasteGrams * q)} · {fmt(perColorTotal.changes * q)} {plural(perColorTotal.changes * q, "zmiana", "zmiany", "zmian")}</span>
-                  </div>
-                  <p className="mono dim">
-                    {perColorTotal.seconds < singleTotal.seconds
-                      ? `Osobne stoły oszczędzają ${formatDuration((singleTotal.seconds - perColorTotal.seconds) * q)} i ${grams(Math.max(0, singleTotal.wasteGrams - perColorTotal.wasteGrams) * q)} filamentu, ale wymagają ${perColorTotal.plates.length - 1 === 1 ? "jednej wymiany" : `${perColorTotal.plates.length - 1} wymian`} stołu.`
-                      : `Wspólny stół jest szybszy o ${formatDuration((perColorTotal.seconds - singleTotal.seconds) * q)} — każdy dodatkowy stół to osobne nagrzewanie i start.`}
-                  </p>
-                </div>
-              )}
-            </div>
+        {plan && multi && (
+          <div className="sl-colors">
+            {usedFilaments.map((i) => (
+              <span key={i}>
+                <i className="dot" style={{ background: filaments[i].color }} />
+                {filaments[i].label} <b>{grams(plan.grams[i] * q)}</b>
+              </span>
+            ))}
           </div>
+        )}
+
+        {plan && plan.plates.length > 1 && (
+          <div className="plates-table">
+            <div className="mono dim"><span>Stół</span><span>Części</span><span>Czas</span><span>Filament</span><span>Zmiany</span></div>
+            {plan.plates.map((p) => (
+              <div key={p.label}>
+                <span className="ellipsis">{p.label}</span>
+                <span>{p.items.length}</span>
+                <span>{formatDuration(p.seconds * q)}</span>
+                <span>{grams((p.grams.reduce((a, g) => a + g, 0) + p.wasteGrams) * q)}</span>
+                <span>{fmt(p.cs.changes * q)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {one && (
+          <details className="sl-details">
+            <summary className="mono">Szczegóły</summary>
+            <div className="specs">
+              <div><span className="mono dim">Wymiary</span><div className="v">{one.est.size.map((v) => fmt(v, 1)).join(" × ")} mm</div></div>
+              <div><span className="mono dim">Objętość</span><div className="v">{fmt(one.est.volume / 1000, 1)} cm³</div></div>
+              <div><span className="mono dim">Warstwy</span><div className="v">{fmt(one.est.layers)}</div></div>
+              <div><span className="mono dim">Trójkąty</span><div className="v">{fmt(one.est.triangles)}</div></div>
+              <div><span className="mono dim">Ścianki</span><div className="v">{fmt(one.est.shell / 1000, 1)} cm³</div></div>
+              <div><span className="mono dim">Wypełnienie</span><div className="v">{fmt(one.est.infill / 1000, 1)} cm³</div></div>
+              <div><span className="mono dim">Podpory</span><div className="v">{fmt(one.est.support / 1000, 1)} cm³</div></div>
+              <div><span className="mono dim">Nawisy</span><div className="v">{fmt(one.est.overhangArea / 100, 1)} cm²</div></div>
+            </div>
+          </details>
         )}
 
         {plan && (
-          <>
-            <div className="kpis slicer-kpis">
-              <div className="kpi">
-                <span className="mono dim">Czas druku{q > 1 ? ` · ${q} szt.` : ""}</span>
-                <b>{formatDuration(plan.seconds * q)}</b>
-                <span className="mono dim">
-                  {plan.plates.length > 1 ? plates(plan.plates.length) : q > 1 ? `${formatDuration(plan.seconds)} / szt.` : extraSeconds > 0 ? `w tym zmiany koloru ${formatDuration(extraSeconds)}` : " "}
-                </span>
-              </div>
-              <div className="kpi">
-                <span className="mono dim">Filament{q > 1 ? ` · ${q} szt.` : ""}</span>
-                <b>{grams(totalGrams * q)}</b>
-                <span className="mono dim">{fmt(plan.meters * q, 2)} m{multi ? ` · ${usedFilaments.length} filamenty` : ` · ${MATERIALS[filaments[usedFilaments[0] ?? 0]?.material ?? "PLA"].name}`}</span>
-              </div>
-              <div className="kpi">
-                <span className="mono dim">{plan.wasteGrams > 0 ? "Podpory / odpad" : "W tym podpory"}</span>
-                <b>
-                  {settings.supports === "none" ? "—" : grams(supportGrams * q)}
-                  {plan.wasteGrams > 0 && <> / {grams(plan.wasteGrams * q)}</>}
-                </b>
-                <span className="mono dim">
-                  {settings.supports === "none" ? "podpory wyłączone" : supportGrams > 0 ? `${fmt(plan.plates.reduce((a, p) => a + p.est.overhangArea, 0) / 100, 1)} cm² nawisów` : "podpory niepotrzebne"}
-                </span>
-              </div>
-            </div>
-
-            {plan.plates.length > 1 && (
-              <div className="plates-table">
-                <div className="mono dim"><span>Stół</span><span>Części</span><span>Czas</span><span>Filament</span><span>Zmiany</span></div>
-                {plan.plates.map((p) => (
-                  <div key={p.label}>
-                    <span>{p.label}</span>
-                    <span>{p.items.length}</span>
-                    <span>{formatDuration(p.seconds * q)}</span>
-                    <span>{grams((p.grams.reduce((a, g) => a + g, 0) + p.wasteGrams) * q)}</span>
-                    <span>{fmt(p.cs.changes * q)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {one && (
-              <div className="specs">
-                <div><span className="mono dim">Wymiary</span><div className="v">{one.est.size.map((v) => fmt(v, 1)).join(" × ")} mm</div></div>
-                <div><span className="mono dim">Objętość bryły</span><div className="v">{fmt(one.est.volume / 1000, 1)} cm³</div></div>
-                <div><span className="mono dim">Warstwy</span><div className="v">{fmt(one.est.layers)} × {settings.layerHeight} mm</div></div>
-                <div><span className="mono dim">Trójkąty</span><div className="v">{fmt(one.est.triangles)}</div></div>
-                <div><span className="mono dim">Obrysy</span><div className="v">{fmt(one.est.shell / 1000, 1)} cm³</div></div>
-                <div><span className="mono dim">Wypełnienie</span><div className="v">{fmt(one.est.infill / 1000, 1)} cm³</div></div>
-                <div><span className="mono dim">Podpory</span><div className="v">{fmt(one.est.support / 1000, 1)} cm³</div></div>
-                <div><span className="mono dim">Długość filamentu</span><div className="v">{fmt(one.meters, 2)} m</div></div>
-              </div>
-            )}
-
-            {Array.from(new Set(plan.plates.flatMap((p) => p.est.warnings))).map((w) => (
-              <div key={w} className="alert warn">{w}</div>
-            ))}
-            <p className="mono dim slicer-note">
-              Szacunek bez slicowania — zwykle ±20–30% względem PrusaSlicera/OrcaSlicera{multi ? "; odpad przy zmianie koloru zależy też od pary kolorów" : ""}. Dokładną wycenę poda drukarz.
-            </p>
-          </>
+          <div className="sl-foot">
+            <span className="mono dim">
+              Szacunek ±20–30%. Dokładną cenę poda drukarz.
+              {!account && " Zaloguj się przy dodawaniu — model i ustawienia poczekają."}
+            </span>
+            <button type="button" className="btn btn-primary" onClick={addToOrder} disabled={busy || !!ordering}>
+              {ordering ? "Tworzenie zamówienia…" : "Dodaj do zamówienia →"}
+            </button>
+          </div>
         )}
       </div>
-
-      <aside className="panel sticky">
-        <div className="panel-head"><span className="mono">02 · Ustawienia druku</span></div>
-        <div className="panel-body form">
-          <div className="form-grid">
-            <div className="field">
-              <label htmlFor="quantity">Ilość (szt.)</label>
-              <input className="input" id="quantity" type="number" min={1} max={1000} value={q}
-                onChange={(e) => set("quantity", Math.max(1, Math.min(1000, Math.round(+e.target.value) || 1)))} />
-            </div>
-            <div className="field">
-              <label htmlFor="layerHeight">Warstwa (mm)</label>
-              <select className="select" id="layerHeight" value={settings.layerHeight} onChange={(e) => set("layerHeight", +e.target.value)}>
-                {[0.08, 0.12, 0.16, 0.2, 0.24, 0.28].map((v) => <option key={v} value={v}>{v}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="walls">Obrysy</label>
-              <select className="select" id="walls" value={settings.walls} onChange={(e) => set("walls", +e.target.value)}>
-                {[1, 2, 3, 4, 5, 6].map((v) => <option key={v}>{v}</option>)}
-              </select>
-            </div>
-            {model && (
-              <div className="field">
-                <label htmlFor="unit">Jednostki pliku</label>
-                <select className="select" id="unit" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
-                  <option value="mm">mm</option>
-                  <option value="cm">cm</option>
-                  <option value="m">m</option>
-                  <option value="in">cale</option>
-                </select>
-              </div>
-            )}
-          </div>
-
-          <div className="field">
-            <label htmlFor="infill">Wypełnienie: {settings.infill}%</label>
-            <input id="infill" className="range" type="range" min={0} max={100} step={5} value={settings.infill} onChange={(e) => set("infill", +e.target.value)} />
-          </div>
-
-          <div className="field">
-            <span className="label">Prędkość drukarki</span>
-            <div className="seg">
-              {(Object.keys(PROFILES) as SpeedProfile[]).map((p) => (
-                <label key={p}>
-                  <input type="radio" name="profile" checked={settings.profile === p} onChange={() => set("profile", p)} />
-                  <b>{PROFILES[p].name}</b>
-                  <span>{PROFILES[p].hint}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="field">
-            <span className="label">Podpory</span>
-            <div className="seg three">
-              {([["none", "Brak"], ["normal", "Zwykłe"], ["tree", "Drzewiaste"]] as [SupportType, string][]).map(([v, l]) => (
-                <label key={v}>
-                  <input type="radio" name="supports" checked={settings.supports === v} onChange={() => set("supports", v)} />
-                  <b>{l}</b>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="field">
-            <label htmlFor="supportAngle">Próg nawisu: {settings.supportAngle}°</label>
-            <input id="supportAngle" className="range" type="range" min={20} max={70} step={5} value={settings.supportAngle} onChange={(e) => set("supportAngle", +e.target.value)} />
-            <span className="hint">Powierzchnie nachylone mniej niż {settings.supportAngle}° od poziomu dostaną podpory.</span>
-          </div>
-
-          <p className="hint">Materiał i kolor ustawiasz dla każdego filamentu w sekcji „Filamenty i części”.</p>
-
-          <button type="button" className="btn btn-primary btn-lg" onClick={addToOrder} disabled={!plan || busy || !!ordering}>
-            {ordering ? "Tworzenie zamówienia…" : "Dodaj do zamówienia →"}
-          </button>
-          <p className="hint">
-            {plan
-              ? account
-                ? "Zapiszemy ustawienia i model w zamówieniu. W następnym kroku dodasz termin, budżet i szczegóły."
-                : "Zaloguj się, aby dodać do zamówienia — Twój model i ustawienia poczekają."
-              : "Wgraj model, aby dodać go do zamówienia."}
-          </p>
-        </div>
-      </aside>
     </div>
   );
 }

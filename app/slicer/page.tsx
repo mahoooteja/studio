@@ -5,7 +5,7 @@ import SlicerTool from "./SlicerTool";
 
 export const metadata: Metadata = {
   title: "Slicer — kalkulator druku",
-  description: "Wgraj plik STL, 3MF lub STEP i sprawdź szacowany czas druku, zużycie filamentu i podpory.",
+  description: "Wgraj plik STL, 3MF lub STEP i sprawdź czas druku, zużycie filamentu i podpory.",
 };
 export const dynamic = "force-dynamic";
 
@@ -15,14 +15,11 @@ export default async function SlicerPage({ searchParams }: { searchParams: Promi
   // model ze zlecenia (tylko z naszego magazynu plików)
   const fileUrl = sp.plik && (/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(sp.plik) || sp.plik.startsWith("/api/files/")) ? sp.plik : undefined;
   return (
-    <div className="page">
-      <div className="wrap">
-        <div className="page-head">
-          <div>
-            <div className="crumbs mono">Narzędzia / <span>Slicer</span></div>
-            <h1>Kalkulator druku</h1>
-            <p>Wgraj model, a od razu zobaczysz szacowany czas druku, ilość filamentu i podpory. Gotowe? Dodaj go do zamówienia — drukarze przyślą oferty.</p>
-          </div>
+    <div className="page sl-page">
+      <div className="wrap wide">
+        <div className="sl-head">
+          <h1>Slicer</h1>
+          <p>Wgraj model — od razu zobaczysz czas druku i ilość filamentu. Gotowe? Dodaj go do zamówienia.</p>
         </div>
         <SlicerTool
           account={me ? { id: me.id } : null}
