@@ -1,15 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import { Host_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "./bx.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import { Analytics } from "@vercel/analytics/next";
 
-const sans = Archivo({
+// Nagłówki i tekst — Host Grotesk: techniczny grotesk, czytelny także w małych stopniach
+const sans = Host_Grotesk({
   subsets: ["latin", "latin-ext"],
   variable: "--font-sans",
-  axes: ["wdth"],
   display: "swap",
 });
+// Etykiety, numery sekcji, dane z maszyny
 const mono = JetBrains_Mono({
   subsets: ["latin", "latin-ext"],
   variable: "--font-mono",
@@ -28,9 +31,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pl" className={`${sans.variable} ${mono.variable}`}>
       <body>
-        <Nav />
-        <main>{children}</main>
-        <Footer />
+        <div className="shell">
+          <Nav />
+          <main>{children}</main>
+          <Footer />
+        </div>
+        <Analytics />
       </body>
     </html>
   );
