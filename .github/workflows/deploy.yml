@@ -49,6 +49,12 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Sprawdź dostęp tokenu (konto i zespoły)
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          npx --yes $VERCEL_CLI whoami --token="${{ secrets.VERCEL_TOKEN }}" || true
+          npx --yes $VERCEL_CLI teams ls --token="${{ secrets.VERCEL_TOKEN }}" || true
+
       - name: Pobierz ustawienia projektu z Vercela
         if: steps.token.outputs.ok == 'true'
         run: npx --yes $VERCEL_CLI pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
