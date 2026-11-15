@@ -909,14 +909,14 @@ html.lenis body {
 .hs {
   --p: 0;
   position: relative;
-  height: calc(100svh - 64px);
-  min-height: 600px;
+  height: var(--hero-h, calc(100svh - 64px));
+  min-height: 560px;
 }
 .hero2 {
   position: sticky;
   top: 64px;
-  height: calc(100svh - 64px);
-  min-height: 600px;
+  height: var(--hero-h, calc(100svh - 64px));
+  min-height: 560px;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -1055,7 +1055,7 @@ html.lenis body {
   color: var(--c-fg);
   border-radius: 36px 36px 0 0;
   padding: 88px 0 96px;
-  margin-top: -2px;
+  scroll-margin-top: 64px;
   box-shadow: 0 -30px 60px rgba(0, 0, 0, 0.45);
 }
 .contrast + .bx-sec {
@@ -1740,5 +1740,21 @@ html.lenis body {
   .contrast-cols.three .step-art {
     height: auto;
     padding: 20px 14px;
+  }
+}
+
+/* jasny ekran = pełny ekran pod paskiem, treść na środku */
+.contrast {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.contrast > .wrap {
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .contrast {
+    min-height: 0;
   }
 }

@@ -10,7 +10,25 @@ export default function HeroStage({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el) return;
+    // pierwszy ekran = dokładnie okno minus pasek nawigacji (bez „wystającej” jasnej karty).
+    // Na telefonie pomijamy drobne zmiany wysokości (chowający się pasek przeglądarki).
+    let lastW = 0;
+    let lastH = 0;
+    const fit = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (w === lastW && Math.abs(h - lastH) < 120) return;
+      lastW = w;
+      lastH = h;
+      const nav = document.querySelector(".nav") as HTMLElement | null;
+      el.style.setProperty("--hero-h", `${h - (nav?.offsetHeight ?? 64)}px`);
+    };
+    fit();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      window.addEventListener("resize", fit);
+      return () => window.removeEventListener("resize", fit);
+    }
     let raf = 0;
     const update = () => {
       raf = 0;
@@ -23,12 +41,16 @@ export default function HeroStage({ children }: { children: React.ReactNode }) {
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
+    const onResize = () => {
+      fit();
+      onScroll();
+    };
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
       cancelAnimationFrame(raf);
     };
   }, []);

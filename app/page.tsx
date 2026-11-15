@@ -120,14 +120,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
               </div>
             </Reveal>
           </div>
-          <a href="#jak" className="hero2-down mono" aria-label="Przewiń do opisu">
+          <a href="#jak-to-dziala" className="hero2-down mono" aria-label="Przewiń do opisu">
             Przewiń <span aria-hidden>↓</span>
           </a>
         </section>
       </HeroStage>
 
       {/* ───── kontrastowy ekran wjeżdżający na pierwszy ───── */}
-      <section className="contrast" id="jak">
+      <section className="contrast" id="jak-to-dziala">
         <div className="wrap">
           <div className="contrast-head">
             <span className="mono">
@@ -141,7 +141,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
 
       {/* ───── 01 ZAMÓWIENIA ───── */}
       <section className="bx-sec" id="s01">
-        <span id="jak-to-dziala" className="anchor" />
         <div className="wrap">
           <SectionBar num="01" title="Zamówienia" meta={[["Pliki", "STL · 3MF · OBJ · STEP"], ["Dopasowanie", "best fit"], ["Oferty", "od drukarzy"]]} />
           <div className="split">

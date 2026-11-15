@@ -16,7 +16,7 @@ export default function SmoothScroll() {
     const lenis = new Lenis({
       lerp: 0.085, // im mniej, tym dłuższe „dojeżdżanie”
       wheelMultiplier: 0.82, // opór: trzeba przewinąć odrobinę więcej
-      anchors: { offset: -72 },
+      anchors: { offset: -NAV },
     });
     let raf = 0;
     const loop = (t: number) => {
@@ -42,7 +42,7 @@ export default function SmoothScroll() {
     };
     const ease = (t: number) => 1 - Math.pow(1 - t, 4);
     const snap = () => {
-      const card = document.getElementById("jak");
+      const card = document.getElementById("jak-to-dziala");
       if (!card || snapping || touching) return;
       const target = card.getBoundingClientRect().top + window.scrollY - NAV;
       const y = window.scrollY;
