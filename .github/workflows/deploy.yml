@@ -62,6 +62,9 @@ jobs:
           npx --yes vercel@latest --version || true
           npx --yes vercel@latest whoami --token="$T" || true
           curl -s -o /dev/null -w "API /v2/user: %{http_code}\n" -H "Authorization: Bearer $T" https://api.vercel.com/v2/user || true
+          curl -s -o /dev/null -w "API projekt w zespole: %{http_code}\n" -H "Authorization: Bearer $T" "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID" || true
+          curl -s -o /dev/null -w "API zespół: %{http_code}\n" -H "Authorization: Bearer $T" "https://api.vercel.com/v2/teams/$VERCEL_ORG_ID" || true
+          curl -s -w "\n" -H "Authorization: Bearer $T" https://api.vercel.com/v2/user | head -c 300 || true
 
       - name: Pobierz ustawienia projektu z Vercela
         if: steps.token.outputs.ok == 'true'
