@@ -5,6 +5,8 @@ import { DEMO_IDS, currentUser } from "@/lib/auth";
 import { blobEnabled } from "@/lib/files";
 import SecurityPanel from "./SecurityPanel";
 import ProfileForm from "./ProfileForm";
+import { MachinesPanel, StockPanel } from "./MakerAssets";
+import { machinesOf, stockOf } from "@/lib/maker";
 
 export const metadata: Metadata = { title: "Profil" };
 export const dynamic = "force-dynamic";
@@ -33,6 +35,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           blob={blobEnabled()}
           userId={me.id}
         />
+        {me.maker && (
+          <div className="assets-grid" id="park">
+            <MachinesPanel machines={machinesOf(me.maker)} />
+            <StockPanel stock={stockOf(me.maker)} />
+          </div>
+        )}
         <div className="two-col" style={{ marginTop: 24 }}>
           <SecurityPanel isDemo={DEMO_IDS.includes(me.id)} />
         </div>
