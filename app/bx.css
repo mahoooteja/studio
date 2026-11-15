@@ -1164,3 +1164,297 @@ html.lenis body {
     animation: none;
   }
 }
+
+/* ───── kroki: ilustracje i animacja przechodząca przez kolejne etapy ───── */
+.contrast-cols {
+  border-top: 0;
+}
+.contrast-col a {
+  position: relative;
+  padding-top: 0;
+}
+.step-bar {
+  display: block;
+  height: 2px;
+  margin-bottom: 22px;
+  background: var(--c-line);
+  overflow: hidden;
+}
+.contrast-col + .contrast-col .step-bar {
+  margin-left: -22px;
+}
+.step-bar i {
+  display: block;
+  height: 100%;
+  background: #14924a;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.contrast-col.on .step-bar i {
+  animation: stepFill 3.4s linear forwards;
+}
+.contrast-cols.paused .contrast-col.on .step-bar i,
+.contrast-cols.still .step-bar i {
+  animation: none;
+  transform: scaleX(1);
+}
+@keyframes stepFill {
+  to {
+    transform: scaleX(1);
+  }
+}
+.step-art {
+  display: block;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: #e2e0d9;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  transition: background 0.4s;
+}
+.contrast-col.on .step-art {
+  background: #dcdad2;
+}
+.step-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.contrast-col .contrast-n,
+.contrast-col b,
+.contrast-col p {
+  transition: opacity 0.4s;
+}
+.contrast-cols:not(.still) .contrast-col:not(.on) .step-art svg {
+  opacity: 0.55;
+}
+.step-art svg {
+  transition: opacity 0.4s;
+}
+
+/* kreska ilustracji */
+.st-l {
+  fill: none;
+  stroke: #2a2a2c;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.st-a {
+  fill: none;
+  stroke: #14924a;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-t {
+  font: 600 10.5px var(--label);
+  fill: #3b3a37;
+  letter-spacing: 0.02em;
+}
+.st-t.c {
+  text-anchor: middle;
+}
+.st-t.w {
+  fill: #fff;
+}
+.st-track {
+  fill: #cfccc4;
+}
+.st-fill {
+  fill: #14924a;
+  transform-box: fill-box;
+  transform-origin: left;
+  transform: scaleX(0.15);
+}
+.st-tag {
+  fill: #f4f3ef;
+  stroke: #2a2a2c;
+  stroke-width: 1.2;
+}
+.st-tag.acc {
+  fill: #14924a;
+  stroke: #14924a;
+}
+.st-path {
+  fill: none;
+  stroke: #9d9a92;
+  stroke-width: 1.4;
+  stroke-dasharray: 3 4;
+}
+.st-dot {
+  fill: #14924a;
+  opacity: 0;
+}
+.st-lay {
+  fill: #2a2a2c;
+  opacity: 0.18;
+}
+.st-read {
+  opacity: 0.35;
+}
+
+/* aktywny krok: grafika ożywa */
+.contrast-col.on .st-cube {
+  animation: cubeDrop 3.4s var(--ease) infinite;
+}
+@keyframes cubeDrop {
+  0% {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  20%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.contrast-col.on .st-arrow {
+  animation: arrowUp 1.2s ease-in-out infinite;
+}
+@keyframes arrowUp {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.contrast-col.on .st-fill {
+  animation: upload 3.2s var(--ease) forwards;
+}
+@keyframes upload {
+  to {
+    transform: scaleX(1);
+  }
+}
+.st-offer {
+  opacity: 0.3;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.contrast-col.on .st-offer {
+  animation: offerIn 0.6s var(--ease) both;
+}
+.contrast-col.on .st-offer.o1 {
+  animation-delay: 0.3s;
+}
+.contrast-col.on .st-offer.o2 {
+  animation-delay: 1s;
+}
+.contrast-col.on .st-offer.o3 {
+  animation-delay: 1.7s;
+}
+@keyframes offerIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.contrast-col.on .st-dot {
+  animation: travel 1.6s ease-in-out infinite;
+}
+@keyframes travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+.contrast-col.on .st-lay {
+  animation: layerBuild 0.4s ease-out both;
+}
+@keyframes layerBuild {
+  from {
+    opacity: 0.18;
+    fill: #2a2a2c;
+  }
+  to {
+    opacity: 1;
+    fill: #14924a;
+  }
+}
+.contrast-col.on .st-nozzle {
+  animation: nozzle 2s ease-in-out infinite;
+}
+@keyframes nozzle {
+  50% {
+    transform: translateX(14px);
+  }
+}
+.contrast-col.on .st-read {
+  opacity: 1;
+  transition: opacity 0.6s 1.6s;
+}
+.contrast-col .st-layer {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+.contrast-col.on .st-layer {
+  animation: drawLine 1.4s ease-in-out infinite;
+}
+@keyframes drawLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* wersja bez ruchu: wszystko w stanie końcowym */
+.contrast-cols.still .st-fill {
+  transform: scaleX(1);
+}
+.contrast-cols.still .st-offer,
+.contrast-cols.still .st-read {
+  opacity: 1;
+}
+.contrast-cols.still .st-lay {
+  opacity: 1;
+  fill: #14924a;
+}
+.contrast-cols.still .st-layer {
+  stroke-dashoffset: 0;
+}
+@media (max-width: 900px) {
+  .contrast-col:nth-child(3) .step-bar {
+    margin-left: 0;
+  }
+  .contrast-col:nth-child(n + 3) a {
+    border-top: 0;
+    padding-top: 22px;
+  }
+}
+@media (max-width: 520px) {
+  .contrast-col + .contrast-col .step-bar {
+    margin-left: 0;
+  }
+  .contrast-col + .contrast-col a {
+    border-top: 0;
+    padding-top: 22px;
+  }
+}
+
+/* kroki: równe kolumny z odstępem zamiast pionowych linii */
+.contrast-cols {
+  gap: 28px;
+}
+.contrast-col a,
+.contrast-col + .contrast-col a {
+  padding: 0 0 8px;
+  border-right: 0;
+  border-top: 0;
+}
+.contrast-col + .contrast-col .step-bar {
+  margin-left: 0;
+}
+@media (max-width: 900px) {
+  .contrast-cols {
+    gap: 40px 28px;
+  }
+}

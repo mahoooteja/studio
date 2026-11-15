@@ -2,6 +2,7 @@ import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import Counter from "@/components/Counter";
 import HeroStage from "@/components/HeroStage";
+import Steps from "@/components/Steps";
 import SmoothScroll from "@/components/SmoothScroll";
 import { SplitHeading } from "@/components/Reveal";
 import { Arrow } from "@/components/ui";
@@ -134,25 +135,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
             </span>
             <h2>Od pliku do paczki w czterech krokach.</h2>
           </div>
-          <div className="contrast-cols">
-            {[
-              ["01", "Zamówienia", "Plik, pomysł albo projekt prosto z kalkulatora."],
-              ["02", "Drukarze", "Ludzie z maszynami w Twojej okolicy przysyłają oferty."],
-              ["03", "Wspólny druk", "Duża seria? Kilku drukarzy drukuje równolegle."],
-              ["04", "Kalkulator", "Czas, warstwy i materiał, zanim zapytasz."],
-            ].map(([n, t, d], i) => (
-              <Reveal key={n} delay={i} className="contrast-col">
-                <a href={`#s${n}`}>
-                  <span className="contrast-n">{n}</span>
-                  <b>{t}</b>
-                  <p>{d}</p>
-                  <span className="contrast-go mono">
-                    Więcej <span aria-hidden>↓</span>
-                  </span>
-                </a>
-              </Reveal>
-            ))}
-          </div>
+          <Steps />
         </div>
       </section>
 
