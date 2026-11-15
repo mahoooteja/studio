@@ -48,11 +48,11 @@ export default async function OrdersBoard() {
   );
 
   return (
-    <div className="page">
-      <div className="wrap">
-        <div className="page-head">
+    <div className="page has-paper">
+      <section className="paper-head">
+        <div className="wrap paper-head-in">
           <div>
-            <div className="crumbs mono">Sieć / Zlecenia</div>
+            <div className="crumbs mono"><span className="sq" />Sieć / Zlecenia</div>
             <h1>Zlecenia</h1>
             <p>
               {me?.maker
@@ -60,11 +60,16 @@ export default async function OrdersBoard() {
                 : "Otwarte zlecenia czekające na oferty drukarzy. Masz drukarkę? Uzupełnij profil drukarza, żeby składać oferty."}
             </p>
           </div>
-          <div className="row">
-            {!me?.maker && <Link href={me ? "/profil" : "/rejestracja?rola=drukarz"} className="btn">Zostań drukarzem</Link>}
-            <Link href="/zamow" className="btn btn-primary">Złóż zamówienie <Arrow /></Link>
+          <div className="paper-side">
+            <span className="paper-count"><b>{items.length}</b> {items.length === 1 ? "otwarte zlecenie" : items.length % 10 >= 2 && items.length % 10 <= 4 && (items.length % 100 < 12 || items.length % 100 > 14) ? "otwarte zlecenia" : "otwartych zleceń"}</span>
+            <div className="row">
+              {!me?.maker && <Link href={me ? "/profil" : "/rejestracja?rola=drukarz"} className="btn btn-ink-ghost">Zostań drukarzem</Link>}
+              <Link href="/zamow" className="btn btn-ink">Złóż zamówienie <Arrow /></Link>
+            </div>
           </div>
         </div>
+      </section>
+      <div className="wrap">
         <Board items={items} isMaker={!!me?.maker} />
       </div>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Empty } from "@/components/ui";
+import { Arrow, Empty } from "@/components/ui";
 import FitScore from "@/components/FitScore";
 
 export interface BoardItem {
@@ -149,14 +149,16 @@ export default function Board({ items, isMaker }: { items: BoardItem[]; isMaker:
                 <div className="spec-row"><span>Budżet</span><span>{i.budget ? `do ${i.budget} zł` : "do wyceny"}</span></div>
                 <div className="spec-row"><span>Odbiór</span><span>{i.delivery === "pickup" ? `osobiście · ${i.city ?? ""}` : `wysyłka · ${i.city ?? "Polska"}`}</span></div>
               </div>
-              <div className="order-foot">
-                <span className="dim">{since(i.createdAt)}</span>
+              <div className="card-foot">
+                <span className="dim">
+                  {since(i.createdAt)} · {i.offers === 0 ? "brak ofert" : `${i.offers} ${i.offers === 1 ? "oferta" : i.offers < 5 ? "oferty" : "ofert"}`}
+                </span>
                 {i.myOffer ? (
                   <span className={`pill ${i.myOffer.status === "accepted" ? "go" : i.myOffer.status === "declined" ? "mute" : "help"}`}>
                     Twoja oferta · {i.myOffer.price} zł
                   </span>
                 ) : (
-                  <span className="dim">{i.offers === 0 ? "brak ofert" : `${i.offers} ${i.offers === 1 ? "oferta" : i.offers < 5 ? "oferty" : "ofert"}`}</span>
+                  <span className="card-cta">{isMaker && !i.own ? "Złóż ofertę" : "Zobacz"} <Arrow /></span>
                 )}
               </div>
             </Link>

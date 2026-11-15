@@ -1758,3 +1758,172 @@ html.lenis body {
     min-height: 0;
   }
 }
+
+/* ---------- Drukarze i Zlecenia: jasny nagłówek + karty ---------- */
+.page.has-paper {
+  padding-top: 0;
+}
+.paper-head {
+  margin-bottom: 36px;
+  padding: 56px 0 44px;
+  border-radius: 0 0 28px 28px;
+  background: #ecebe6;
+  color: #111113;
+}
+.paper-head-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+}
+.paper-head .crumbs {
+  color: #5d5c58;
+}
+.paper-head h1 {
+  margin: 18px 0 0;
+  color: #111113;
+  font-size: clamp(44px, 6vw, 84px);
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+.paper-head p {
+  max-width: 620px;
+  margin-top: 16px;
+  color: #5d5c58;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.paper-side {
+  display: grid;
+  justify-items: end;
+  gap: 14px;
+}
+.paper-count {
+  color: #5d5c58;
+  font-size: 15px;
+}
+.paper-count b {
+  color: #111113;
+  font-weight: 600;
+}
+.btn.btn-ink {
+  border-color: #111113;
+  background: #111113;
+  color: #ecebe6;
+}
+.btn.btn-ink:hover {
+  background: #26262a;
+  border-color: #26262a;
+}
+.btn.btn-ink-ghost {
+  border-color: #111113;
+  background: transparent;
+  color: #111113;
+}
+.btn.btn-ink-ghost:hover {
+  background: rgba(17, 17, 19, 0.06);
+}
+
+.board,
+.makers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 20px;
+  border: 0;
+  background: none;
+}
+.board .order-card,
+.makers-grid .maker-card {
+  gap: 14px;
+  min-height: 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #0e0e10;
+  transition: border-color 0.25s, transform 0.25s var(--ease), background 0.25s;
+}
+.makers-grid .maker-card {
+  overflow: hidden;
+  animation: rowIn 0.5s var(--ease) both;
+}
+.board .order-card:hover,
+.makers-grid .maker-card:hover {
+  border-color: rgba(236, 235, 230, 0.35);
+  background: #121214;
+  transform: translateY(-2px);
+}
+.board .order-card.invited {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.makers-grid .maker-cover,
+.board .order-cover {
+  margin: -22px -22px 4px;
+  border-radius: 16px 16px 0 0;
+}
+.makers-grid .maker-card h3,
+.board .order-card h3 {
+  color: #f4f3ee;
+}
+.makers-grid .maker-card .spec {
+  margin-top: 2px;
+}
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.board .order-card .spec {
+  margin-top: auto;
+}
+.board .order-card .card-foot {
+  margin-top: 0;
+}
+.card-cta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #ecebe6;
+  color: #111113;
+  font: 500 12px var(--label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+.card-cta .arrow {
+  transition: transform 0.2s var(--ease);
+}
+.order-card:hover .card-cta,
+.maker-card:hover .card-cta {
+  background: #ffffff;
+}
+.order-card:hover .card-cta .arrow,
+.maker-card:hover .card-cta .arrow {
+  transform: translateX(3px);
+}
+@media (max-width: 720px) {
+  .paper-head {
+    padding: 36px 0 30px;
+    border-radius: 0 0 20px 20px;
+  }
+  .paper-side {
+    justify-items: start;
+  }
+}
+@media (max-width: 420px) {
+  .board,
+  .makers-grid {
+    grid-template-columns: 1fr;
+  }
+}

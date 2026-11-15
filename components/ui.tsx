@@ -62,6 +62,10 @@ export function MakerCard({ u }: { u: PublicUser }) {
           </span>
         </div>
       </div>
+      <div className="card-foot">
+        <span className="dim">{m.available ? "Przyjmuje zlecenia" : "Chwilowo zajęty"}</span>
+        <span className="card-cta">Zobacz profil <Arrow /></span>
+      </div>
     </Spotlight>
   );
 }
