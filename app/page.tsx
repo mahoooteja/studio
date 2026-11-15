@@ -166,7 +166,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
               </Reveal>
             </div>
             <Reveal delay={1}>
-              <Plate label="FIG. 01 · GIEŁDA ZLECEŃ">
+              <Plate>
                 <IsoFarm />
               </Plate>
             </Reveal>
@@ -196,7 +196,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
           />
           <div className="split rev">
             <Reveal>
-              <Plate label="FIG. 02 · GŁOWICA">
+              <Plate>
                 <IsoHotend />
               </Plate>
             </Reveal>
@@ -302,7 +302,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ k
               </Reveal>
             </div>
             <Reveal delay={1}>
-              <Plate label="FIG. 03 · PODZIAŁ SERII">
+              <Plate>
                 <IsoSplit />
               </Plate>
             </Reveal>

@@ -4,6 +4,7 @@ import { saveProfileAction } from "@/app/actions";
 import Submit from "@/components/Submit";
 import ImageAttach from "@/components/ImageAttach";
 import { MATERIALS, type Attachment, type MakerProfile } from "@/lib/types";
+import CitySelect from "@/components/CitySelect";
 
 export default function ProfileForm({
   user,
@@ -35,7 +36,7 @@ export default function ProfileForm({
               </div>
               <div className="field">
                 <label htmlFor="city">Miasto</label>
-                <input className="input" id="city" name="city" defaultValue={user.city} />
+                <CitySelect id="city" name="city" defaultValue={user.city} current={user.city} />
               </div>
             </div>
             <div className="field">

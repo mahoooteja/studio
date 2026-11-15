@@ -20,6 +20,7 @@ import { burnTime, needsRehash, passwordProblem } from "@/lib/password";
 import * as D from "@/lib/data";
 import { MATERIALS, type Attachment, type SlicerSummary } from "@/lib/types";
 import { parseAttachments, parseImages } from "@/lib/files";
+import { cleanCity } from "@/lib/cities";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -87,7 +88,7 @@ export async function registerAction(_: FormState, f: FormData): Promise<FormSta
   const email = str(f, "email", 120).toLowerCase();
   const pw = String(f.get("password") ?? "");
   const pw2 = String(f.get("password2") ?? "");
-  const city = str(f, "city", 60);
+  const city = cleanCity(str(f, "city", 60));
   const role = str(f, "role") === "maker" ? "maker" : "client";
   if (name.length < 2) return { error: "Podaj imię i nazwisko." };
   if (!EMAIL_RE.test(email)) return { error: "Podaj poprawny adres e-mail." };
@@ -146,7 +147,7 @@ export async function logoutEverywhereAction() {
 export async function saveProfileAction(_: FormState, f: FormData): Promise<FormState> {
   const u = await requireUser("/profil");
   u.name = str(f, "name", 60) || u.name;
-  u.city = str(f, "city", 60);
+  u.city = cleanCity(str(f, "city", 60), u.city);
   u.bio = str(f, "bio", 600);
   if (f.has("avatar")) u.avatar = parseImages(f.get("avatar"), 1)[0]?.url;
   if (f.has("portfolio")) u.portfolio = parseImages(f.get("portfolio"), 12);
@@ -302,7 +303,7 @@ export async function reviewAction(_: FormState, f: FormData): Promise<FormState
 
 /* ───────── zamówienia: szkic → giełda → oferty ───────── */
 
-function orderFields(f: FormData): D.DraftInput {
+function orderFields(f: FormData, prevCity?: string): D.DraftInput {
   const material = str(f, "material", 40);
   const delivery = str(f, "delivery");
   const deadline = str(f, "deadline", 10);
@@ -318,7 +319,7 @@ function orderFields(f: FormData): D.DraftInput {
     deadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : undefined,
     budget: f.has("budget") ? num(f, "budget") ?? 0 : undefined,
     delivery: delivery === "pickup" ? "pickup" : delivery === "shipping" ? "shipping" : undefined,
-    city: str(f, "city", 60) || undefined,
+    city: cleanCity(str(f, "city", 60), prevCity) || undefined,
     files: f.has("files") ? parseAttachments(f.get("files")) : undefined,
   };
 }
@@ -371,7 +372,7 @@ export async function saveOrderAction(_: FormState, f: FormData): Promise<FormSt
   const u = await requireUser(`/zamow/${id}`);
   const intent = str(f, "intent");
   try {
-    await D.updateOrder(id, u, orderFields(f));
+    await D.updateOrder(id, u, orderFields(f, (await D.getRequest(id))?.city));
     if (intent === "publish") await D.publishOrder(id, u);
   } catch (e) {
     return fail(e);

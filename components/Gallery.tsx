@@ -1,9 +1,14 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 type Img = { url: string; name?: string };
 
-/** Miniatury z powiększeniem (lightbox): strzałki, Esc, kliknięcie w tło. */
+/**
+ * Miniatury z powiększeniem (lightbox): strzałki, Esc, kliknięcie w tło.
+ * Podgląd renderowany w <body> (portal) — animowane rodzice (np. wiadomości w czacie)
+ * nie mogą go wtedy „uwięzić” w swojej ramce.
+ */
 export default function Gallery({ images, variant = "grid", alt = "" }: { images: Img[]; variant?: "grid" | "strip" | "hero"; alt?: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const n = images.length;
@@ -32,7 +37,8 @@ export default function Gallery({ images, variant = "grid", alt = "" }: { images
           </button>
         ))}
       </div>
-      {open !== null && (
+      {open !== null &&
+        createPortal(
         <div className="lightbox" role="dialog" aria-modal="true" aria-label="Podgląd zdjęcia" onClick={() => setOpen(null)}>
           <img src={images[open].url} alt={images[open].name ?? alt} onClick={(e) => e.stopPropagation()} />
           {n > 1 && (
@@ -43,8 +49,9 @@ export default function Gallery({ images, variant = "grid", alt = "" }: { images
           )}
           <button type="button" className="lb-close" onClick={() => setOpen(null)} aria-label="Zamknij">×</button>
           <span className="lb-count mono">{open + 1} / {n}</span>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }

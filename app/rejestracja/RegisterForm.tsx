@@ -3,12 +3,13 @@ import { useActionState, useState } from "react";
 import { registerAction } from "@/app/actions";
 import Submit from "@/components/Submit";
 import PasswordInput from "@/components/PasswordInput";
+import CitySelect from "@/components/CitySelect";
 
 export default function RegisterForm({ defaultRole }: { defaultRole: "client" | "maker" }) {
   const [state, action] = useActionState(registerAction, undefined);
   // pola kontrolowane — po błędzie walidacji nic nie znika z formularza
   const [v, setV] = useState({ role: defaultRole as string, name: "", city: "", email: "", terms: false });
-  const bind = (k: "name" | "city" | "email") => ({ value: v[k], onChange: (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value }) });
+  const bind = (k: "name" | "city" | "email") => ({ value: v[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.value }) });
   return (
     <form action={action} className="form">
       <div className="seg" role="radiogroup" aria-label="Typ konta">
@@ -30,7 +31,7 @@ export default function RegisterForm({ defaultRole }: { defaultRole: "client" | 
         </div>
         <div className="field">
           <label htmlFor="city">Miasto</label>
-          <input className="input" id="city" name="city" autoComplete="address-level2" maxLength={60} {...bind("city")} />
+          <CitySelect id="city" name="city" autoComplete="address-level2" {...bind("city")} />
         </div>
       </div>
       <div className="field">

@@ -4,6 +4,7 @@ import { deleteOrderAction, saveOrderAction } from "@/app/actions";
 import FileDrop from "@/components/FileDrop";
 import Submit from "@/components/Submit";
 import { MATERIALS, type PrintRequest } from "@/lib/types";
+import CitySelect from "@/components/CitySelect";
 
 export default function OrderEditor({ r, blob, userId }: { r: PrintRequest; blob: boolean; userId: string }) {
   const [state, action] = useActionState(saveOrderAction, undefined);
@@ -109,7 +110,7 @@ export default function OrderEditor({ r, blob, userId }: { r: PrintRequest; blob
             </div>
             <div className="field">
               <label htmlFor="city">Miasto</label>
-              <input className="input" id="city" name="city" defaultValue={r.city} maxLength={60} />
+              <CitySelect id="city" name="city" defaultValue={r.city ?? ""} current={r.city} />
             </div>
           </div>
         </div>

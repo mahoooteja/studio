@@ -52,29 +52,6 @@ class Scene {
     this.p(x - r, y - r, z);
     return <ellipse key={this.key()} cx={cx} cy={cy} rx={r * Math.SQRT2 * C * this.u} ry={r * Math.SQRT2 * S * this.u} className={cls} />;
   }
-  /** Podpis z linią odniesienia: punkt w scenie → etykieta przesunięta o (dx, dy) px. */
-  callout(at: P, dx: number, dy: number, title: string, sub?: string) {
-    const [x, y] = at;
-    const tx = x + dx;
-    const ty = y + dy;
-    const right = dx >= 0;
-    const w = Math.max(title.length, sub?.length ?? 0) * 7.4 + 6;
-    this.pts.push([right ? tx + w : tx - w, ty - 14], [tx, ty + 16]);
-    return (
-      <g key={this.key()} className="iso-call">
-        <polyline points={`${x},${y} ${x + dx * 0.55},${ty} ${tx},${ty}`} />
-        <rect x={x - 2.5} y={y - 2.5} width="5" height="5" />
-        <text x={right ? tx + 6 : tx - 6} y={ty - 4} textAnchor={right ? "start" : "end"} className="t1">
-          {title}
-        </text>
-        {sub && (
-          <text x={right ? tx + 6 : tx - 6} y={ty + 12} textAnchor={right ? "start" : "end"} className="t2">
-            {sub}
-          </text>
-        )}
-      </g>
-    );
-  }
   svg(children: ReactNode, label: string, pad = 14) {
     const xs = this.pts.map((q) => q[0]);
     const ys = this.pts.map((q) => q[1]);
@@ -140,10 +117,6 @@ export function IsoFarm() {
       {s.line(s.p(0.65, 3.05, 3.1), s.p(0.65, 3.05, 2.75), "ln acc-ln dash")}
     </g>,
   );
-  els.push(s.callout(s.p(0.65, -0.4, 3.98), -40, -34, "PORTAL / DOPASOWANIE", "materiał · pole · termin"));
-  els.push(s.callout(s.p(6.9, 0.4 + 1.2, 1.6), 60, -40, "ZLECENIE W DRUKU", "84 warstwy · PETG"));
-  els.push(s.callout(s.p(0.3 + 1.2, 3.8 + 2.4, 1.4), -70, 34, "DRUKARZE W OKOLICY", "oferta: cena + termin"));
-  els.push(s.callout(s.p(9.6, 3.8 + 1.2, 1.2), 46, 30, "DRUGI DRUKARZ", "pomaga przy serii"));
   return s.svg(<>{els}</>, "Izometryczna farma drukarek z portalem dopasowania");
 }
 
@@ -193,11 +166,6 @@ export function IsoHotend() {
       4,
     ),
   );
-  els.push(s.callout(s.p(1.5, 1.5, 8.35), 70, -10, "WENTYLATOR", "chłodzenie warstwy"));
-  els.push(s.callout(s.p(-1.25, 1.25, 5.8), -64, 4, "RADIATOR", "9 żeber"));
-  els.push(s.callout(s.p(1.1, 0.75, 2.25), 92, 10, "BLOK GRZEJNY", "190–300 °C"));
-  els.push(s.callout(s.p(-0.36, 0.36, 0.85), -78, 28, "DYSZA", "0.2 – 0.8 mm"));
-  els.push(s.callout(s.p(3.4, 3.4, -1.4), 30, 34, "STÓŁ / PEI", "pierwsza warstwa"));
   return s.svg(<>{els}</>, "Rozłożona głowica drukarki 3D");
 }
 
@@ -243,10 +211,5 @@ export function IsoSplit() {
       );
     }
   });
-  els.push(s.callout(s.p(0, 4.7, 1.8), -40, 30, "ZAMÓWIENIE", "120 szt. · PETG"));
-  els.push(s.callout(s.p(13.2, ys[0] + 0.6, 2.6), 40, -30, "DRUKARZ A", "60 szt. · główny"));
-  els.push(s.callout(s.p(13.2, ys[1] + 1.2, 1.4), 50, 2, "DRUKARZ B", "40 szt. · wysyła sam"));
-  els.push(s.callout(s.p(10.8 + 1.2, ys[2] + 2.4, 1), -30, 40, "DRUKARZ C", "20 szt. · wysyła sam"));
-  els.push(s.callout(s.p(5.3, 3.6, 0.1), 10, -62, "PODZIAŁ PRZY AKCEPTACJI", "Ty decydujesz o ilościach"));
   return s.svg(<>{els}</>, "Zamówienie dzielone na trzech drukarzy");
 }
