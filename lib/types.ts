@@ -11,6 +11,43 @@ export interface MakerProfile {
   rating: number; // 0–5
   ratingCount?: number; // liczba ocen składających się na rating
   jobsDone: number;
+  /** Park maszynowy – każda drukarka osobno. Gdy jest, `printers` i `buildVolume` są z niego wyliczane. */
+  machines?: Machine[];
+  /** Własna baza materiałów. Gdy jest, `materials` to lista dostępnych typów. */
+  stock?: StockMaterial[];
+}
+
+export type PrintTech = "FDM" | "MSLA" | "SLA" | "SLS";
+
+export const TECHS: Record<PrintTech, string> = {
+  FDM: "FDM · filament",
+  MSLA: "MSLA · żywica",
+  SLA: "SLA · żywica",
+  SLS: "SLS · proszek",
+};
+
+export interface Machine {
+  id: string;
+  name: string;
+  tech: PrintTech;
+  build: [number, number, number]; // pole robocze X × Y × Z, mm
+  count: number; // ile takich maszyn
+  nozzle?: number; // FDM: średnica dyszy, mm
+  maxTemp?: number; // FDM: max temperatura dyszy, °C
+  enclosed?: boolean; // zamknięta komora
+  colors?: number; // ile kolorów naraz (AMS / MMU / głowice)
+  resolution?: number; // żywica: rozdzielczość XY, µm
+}
+
+export interface StockMaterial {
+  id: string;
+  type: string; // z MATERIALS
+  brand: string;
+  colorName: string;
+  color: string; // #rrggbb
+  diameter?: number; // filament: 1.75 / 2.85
+  pricePerKg?: number; // zł/kg – widoczne tylko dla drukarza
+  inStock: boolean;
 }
 
 export interface User {

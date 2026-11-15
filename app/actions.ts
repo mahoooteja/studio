@@ -18,7 +18,8 @@ import {
 } from "@/lib/auth";
 import { burnTime, needsRehash, passwordProblem } from "@/lib/password";
 import * as D from "@/lib/data";
-import { MATERIALS, type Attachment, type SlicerSummary } from "@/lib/types";
+import { MATERIALS, TECHS, type Attachment, type Machine, type PrintTech, type SlicerSummary, type StockMaterial } from "@/lib/types";
+import { machinesOf, newId, stockOf, withDerived } from "@/lib/maker";
 import { parseAttachments, parseImages } from "@/lib/files";
 import { cleanCity } from "@/lib/cities";
 
@@ -155,24 +156,141 @@ export async function saveProfileAction(_: FormState, f: FormData): Promise<Form
   if (becomeMaker) {
     const prev = u.maker;
     u.role = "maker";
-    u.maker = {
+    // drukarki i materiały mają własne listy (zapisywane osobno) – tu je tylko zachowujemy
+    u.maker = withDerived({
       headline: str(f, "headline", 80) || "Drukarz w sieci Warstwa",
-      printers: str(f, "printers", 400).split(/\n|,/).map((s) => s.trim()).filter(Boolean).slice(0, 8),
-      materials: f.getAll("materials").map(String).filter((m) => (MATERIALS as readonly string[]).includes(m)),
-      buildVolume: str(f, "buildVolume", 40),
+      printers: prev?.printers ?? [],
+      materials: prev?.materials ?? [],
+      buildVolume: prev?.buildVolume ?? "",
+      machines: prev?.machines,
+      stock: prev?.stock,
       hourlyRate: num(f, "hourlyRate") ?? 15,
       leadDays: Math.round(num(f, "leadDays") ?? 3),
       available: f.get("available") === "on",
       rating: prev?.rating ?? 0,
       ratingCount: prev?.ratingCount,
       jobsDone: prev?.jobsDone ?? 0,
-    };
+    });
   } else {
     u.role = "client";
   }
   await D.saveUser(u);
   revalidatePath("/", "layout");
   return { ok: "Zapisano profil." };
+}
+
+/* ───────── park maszynowy i baza materiałów ───────── */
+
+const MAX_MACHINES = 30;
+const MAX_STOCK = 150;
+
+async function requireMaker() {
+  const u = await requireUser("/profil");
+  if (!u.maker) throw new D.DomainError("Najpierw zapisz profil drukarza.");
+  return u as typeof u & { maker: NonNullable<typeof u.maker> };
+}
+
+const clampNum = (v: number | undefined, min: number, max: number) => (v === undefined ? undefined : Math.min(max, Math.max(min, v)));
+
+export async function saveMachineAction(_: FormState, f: FormData): Promise<FormState> {
+  try {
+    const u = await requireMaker();
+    const name = str(f, "name", 80);
+    if (name.length < 2) return { error: "Podaj nazwę drukarki." };
+    const tech = (str(f, "tech") in TECHS ? str(f, "tech") : "FDM") as PrintTech;
+    const dim = (k: string) => Math.round(clampNum(num(f, k), 10, 2000) ?? 0);
+    const build: [number, number, number] = [dim("bx"), dim("by"), dim("bz")];
+    if (build.some((v) => !v)) return { error: "Podaj pole robocze (X, Y, Z w mm)." };
+    const fdm = tech === "FDM";
+    const machine: Machine = {
+      id: str(f, "id", 20) || newId(),
+      name,
+      tech,
+      build,
+      count: Math.round(clampNum(num(f, "count"), 1, 200) ?? 1),
+      nozzle: fdm ? clampNum(num(f, "nozzle"), 0.1, 2) : undefined,
+      maxTemp: fdm ? clampNum(num(f, "maxTemp"), 150, 500) : undefined,
+      enclosed: fdm ? f.get("enclosed") === "on" : undefined,
+      colors: fdm ? Math.round(clampNum(num(f, "colors"), 1, 16) ?? 1) : undefined,
+      resolution: !fdm && tech !== "SLS" ? clampNum(num(f, "resolution"), 5, 500) : undefined,
+    };
+    const all = machinesOf(u.maker);
+    const at = all.findIndex((m) => m.id === machine.id);
+    if (at < 0 && all.length >= MAX_MACHINES) return { error: `Możesz dodać do ${MAX_MACHINES} drukarek.` };
+    const list = at < 0 ? [...all, machine] : all.map((m) => (m.id === machine.id ? machine : m));
+    u.maker = withDerived({ ...u.maker, machines: list });
+    await D.saveUser(u);
+    revalidatePath("/", "layout");
+    return { ok: at < 0 ? "Dodano drukarkę." : "Zapisano zmiany." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteMachineAction(id: string): Promise<FormState> {
+  try {
+    const u = await requireMaker();
+    u.maker = withDerived({ ...u.maker, machines: machinesOf(u.maker).filter((m) => m.id !== id) });
+    await D.saveUser(u);
+    revalidatePath("/", "layout");
+    return { ok: "Usunięto drukarkę." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function saveMaterialAction(_: FormState, f: FormData): Promise<FormState> {
+  try {
+    const u = await requireMaker();
+    const type = str(f, "type", 40);
+    if (!(MATERIALS as readonly string[]).includes(type)) return { error: "Wybierz rodzaj materiału." };
+    const color = /^#[0-9a-f]{6}$/i.test(str(f, "color", 7)) ? str(f, "color", 7).toLowerCase() : "#9a9890";
+    const resin = type.startsWith("Żywica");
+    const item: StockMaterial = {
+      id: str(f, "id", 20) || newId(),
+      type,
+      brand: str(f, "brand", 60),
+      colorName: str(f, "colorName", 40),
+      color,
+      diameter: resin ? undefined : num(f, "diameter") === 2.85 ? 2.85 : 1.75,
+      pricePerKg: clampNum(num(f, "pricePerKg"), 1, 10000),
+      inStock: f.get("inStock") === "on",
+    };
+    const all = stockOf(u.maker);
+    const at = all.findIndex((m) => m.id === item.id);
+    if (at < 0 && all.length >= MAX_STOCK) return { error: `Możesz dodać do ${MAX_STOCK} materiałów.` };
+    const list = at < 0 ? [...all, item] : all.map((m) => (m.id === item.id ? item : m));
+    u.maker = withDerived({ ...u.maker, stock: list });
+    await D.saveUser(u);
+    revalidatePath("/", "layout");
+    return { ok: at < 0 ? "Dodano materiał." : "Zapisano zmiany." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function toggleMaterialAction(id: string, inStock: boolean): Promise<FormState> {
+  try {
+    const u = await requireMaker();
+    u.maker = withDerived({ ...u.maker, stock: stockOf(u.maker).map((m) => (m.id === id ? { ...m, inStock } : m)) });
+    await D.saveUser(u);
+    revalidatePath("/", "layout");
+    return { ok: "Zapisano." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function deleteMaterialAction(id: string): Promise<FormState> {
+  try {
+    const u = await requireMaker();
+    u.maker = withDerived({ ...u.maker, stock: stockOf(u.maker).filter((m) => m.id !== id) });
+    await D.saveUser(u);
+    revalidatePath("/", "layout");
+    return { ok: "Usunięto materiał." };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 /* ───────── zapytania ───────── */

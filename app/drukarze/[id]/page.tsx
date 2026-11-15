@@ -7,6 +7,7 @@ import StarsView from "@/components/StarsView";
 import { currentUser } from "@/lib/auth";
 import { Arrow, Avatar } from "@/components/ui";
 import Reveal from "@/components/Reveal";
+import { fmtBuild } from "@/lib/maker";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,10 @@ export default async function MakerPage({ params }: { params: Promise<{ id: stri
   // zdjęcia z opinii dołączamy do galerii, bez powtórzeń
   const own = new Set((u.portfolio ?? []).map((p) => p.url));
   const reviewPhotos = reviews.flatMap((r) => r.photos).filter((p) => !own.has(p.url) && (own.add(p.url), true));
+  // materiały z bazy drukarza: rodzaj → dostępne kolory (bez cen)
+  const byType = new Map<string, NonNullable<typeof m.stock>>();
+  for (const s of m.stock ?? []) if (s.inStock) byType.set(s.type, [...(byType.get(s.type) ?? []), s]);
+  const stockTypes = Array.from(byType);
   const active = (await listRequests()).filter(
     (r) => r.makerId === u.id && ["accepted", "printing"].includes(r.status),
   ).length;
@@ -75,7 +80,17 @@ export default async function MakerPage({ params }: { params: Promise<{ id: stri
             <div className="panel">
               <div className="panel-head"><span className="mono">Materiały</span></div>
               <div className="panel-body chips">
-                {m.materials.length ? m.materials.map((x) => <span className="chip" key={x}>{x}</span>) : <span className="muted">—</span>}
+                {m.stock
+                  ? stockTypes.length
+                    ? stockTypes.map(([type, colors]) => (
+                        <span className="chip chip-colors" key={type}>
+                          {type}
+                          {colors.slice(0, 8).map((c) => <i key={c.id} className="dot" style={{ background: c.color }} title={c.colorName || undefined} />)}
+                          {colors.length > 8 && <span className="dim">+{colors.length - 8}</span>}
+                        </span>
+                      ))
+                    : <span className="muted">—</span>
+                  : m.materials.length ? m.materials.map((x) => <span className="chip" key={x}>{x}</span>) : <span className="muted">—</span>}
               </div>
             </div>
             <div className="panel">
@@ -106,10 +121,23 @@ export default async function MakerPage({ params }: { params: Promise<{ id: stri
           <Reveal className="panel sticky" delay={3}>
             <div className="panel-head"><span className="mono">Park maszynowy</span></div>
             <div className="panel-body spec">
-              {m.printers.map((p) => (
-                <div className="spec-row" key={p}><span>Drukarka</span><span>{p}</span></div>
-              ))}
-              <div className="spec-row"><span>Pole robocze</span><span>{m.buildVolume || "—"}</span></div>
+              {m.machines ? (
+                m.machines.map((x) => (
+                  <div className="machine-row" key={x.id}>
+                    <b>{x.name}{x.count > 1 && <span className="dim"> × {x.count}</span>}</b>
+                    <span className="mono dim">
+                      {[x.tech, fmtBuild(x.build), x.enclosed && "komora", (x.colors ?? 1) > 1 && `${x.colors} kolory`, x.resolution && `${x.resolution} µm`].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <>
+                  {m.printers.map((p) => (
+                    <div className="spec-row" key={p}><span>Drukarka</span><span>{p}</span></div>
+                  ))}
+                  <div className="spec-row"><span>Pole robocze</span><span>{m.buildVolume || "—"}</span></div>
+                </>
+              )}
               <div className="spec-row"><span>Czas realizacji</span><span>~{m.leadDays} dni</span></div>
             </div>
           </Reveal>

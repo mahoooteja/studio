@@ -200,6 +200,8 @@ function iso(ms: number) {
 export function toPublic(u: User): PublicUser {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { passHash, email, ...rest } = u;
+  // ceny materiałów widzi tylko drukarz
+  if (rest.maker?.stock) rest.maker = { ...rest.maker, stock: rest.maker.stock.map(({ pricePerKg, ...s }) => s) };
   return rest;
 }
 
