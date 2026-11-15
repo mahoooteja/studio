@@ -1,0 +1,69 @@
+# Wdrożenie produkcyjne na Vercel z GitHub Actions.
+# Dzięki temu repozytorium może być prywatne na darmowym planie Vercel:
+# GitHub buduje stronę, a na Vercel trafiają tylko gotowe pliki (bez danych z gita).
+#
+# Wymaga sekretu repozytorium VERCEL_TOKEN (Settings → Secrets and variables → Actions).
+# Bez niego krok wdrożenia jest pomijany, a dotychczasowe wdrożenia z Vercela działają dalej.
+name: Wdrożenie (Vercel)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: team_s7D4Uwurci3fjHxvFtDyhgB8
+  VERCEL_PROJECT_ID: prj_063vmapZ2kGaV3hlAj5fuLanQZzI
+  VERCEL_CLI: vercel@50.38.0
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Sprawdź token
+        id: token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::notice::Brak sekretu VERCEL_TOKEN — pomijam wdrożenie."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pobierz ustawienia projektu z Vercela
+        if: steps.token.outputs.ok == 'true'
+        run: npx --yes $VERCEL_CLI pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Zbuduj stronę
+        if: steps.token.outputs.ok == 'true'
+        run: npx --yes $VERCEL_CLI build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Wyślij gotową stronę na Vercel (bez danych z gita)
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          DEST="$RUNNER_TEMP/deploy"
+          mkdir -p "$DEST"
+          cp -r .vercel "$DEST/.vercel"
+          cd "$DEST"
+          URL=$(npx --yes $VERCEL_CLI deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "Wdrożono: $URL"
+          echo "### Wdrożono na produkcję: $URL" >> "$GITHUB_STEP_SUMMARY"
