@@ -77,10 +77,9 @@ jobs:
       - name: Wyślij gotową stronę na Vercel (bez danych z gita)
         if: steps.token.outputs.ok == 'true'
         run: |
-          DEST="$RUNNER_TEMP/deploy"
-          mkdir -p "$DEST"
-          cp -r .vercel "$DEST/.vercel"
-          cd "$DEST"
+          # dane gita odsunięte na czas wysyłki — Vercel dostaje tylko gotowe pliki
+          mv .git "$RUNNER_TEMP/git-backup"
           URL=$(npx --yes $VERCEL_CLI deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}")
+          mv "$RUNNER_TEMP/git-backup" .git
           echo "Wdrożono: $URL"
           echo "### Wdrożono na produkcję: $URL" >> "$GITHUB_STEP_SUMMARY"
