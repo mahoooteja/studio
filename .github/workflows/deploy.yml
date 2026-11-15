@@ -2,7 +2,8 @@
 # Dzięki temu repozytorium może być prywatne na darmowym planie Vercel:
 # GitHub buduje stronę, a na Vercel trafiają tylko gotowe pliki (bez danych z gita).
 #
-# Wymaga sekretu repozytorium VERCEL_TOKEN (Settings → Secrets and variables → Actions).
+# Wymaga sekretu repozytorium VERCEL_TOKEN (Settings → Secrets and variables → Actions)
+# — token Vercela ograniczony do projektu warstwa (najbezpieczniejszy rodzaj).
 # Bez niego krok wdrożenia jest pomijany, a dotychczasowe wdrożenia z Vercela działają dalej.
 name: Wdrożenie (Vercel)
 
@@ -48,23 +49,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-
-      - name: Sprawdź dostęp tokenu (konto i zespoły)
-        if: steps.token.outputs.ok == 'true'
-        env:
-          T: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          echo "długość tokenu: ${#T}"
-          case "$T" in *[[:space:]]*) echo "UWAGA: token zawiera spację lub nową linię";; *) echo "bez białych znaków";; esac
-          echo "--- wersja z automatu ($VERCEL_CLI)"
-          npx --yes $VERCEL_CLI whoami --token="$T" || true
-          echo "--- najnowsza wersja"
-          npx --yes vercel@latest --version || true
-          npx --yes vercel@latest whoami --token="$T" || true
-          curl -s -o /dev/null -w "API /v2/user: %{http_code}\n" -H "Authorization: Bearer $T" https://api.vercel.com/v2/user || true
-          curl -s -o /dev/null -w "API projekt w zespole: %{http_code}\n" -H "Authorization: Bearer $T" "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID" || true
-          curl -s -o /dev/null -w "API zespół: %{http_code}\n" -H "Authorization: Bearer $T" "https://api.vercel.com/v2/teams/$VERCEL_ORG_ID" || true
-          curl -s -w "\n" -H "Authorization: Bearer $T" https://api.vercel.com/v2/user | head -c 300 || true
 
       - name: Pobierz ustawienia projektu z Vercela
         if: steps.token.outputs.ok == 'true'
